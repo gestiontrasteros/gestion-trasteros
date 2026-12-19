@@ -546,7 +546,7 @@
     <h2>Copia de seguridad automática</h2>
     <p class="nota" style="margin-top:0">Tras cada cambio (altas, bajas, facturas, cobros…) se guarda una copia en la carpeta elegida: <b>Copia gestion trasteros [centro] ULTIMA.json</b> (la más reciente) y una por cada día con cambios.</p>
     <div class="fila">
-      <div class="aj"><button class="btn" id="btnCarpeta">Elegir carpeta de copias…</button></div>
+      <div class="aj"><button class="btn" id="btnCarpeta">Elegir carpeta de copias…</button> <button class="btn sec oculto" id="btnCopiaSemanal">Hacer copia completa ahora</button></div>
       <div style="flex:3"><div id="estadoCarpeta" class="nota" style="margin:0"></div></div>
     </div>
     <div id="msgCarpeta" class="msg"></div>
@@ -2131,7 +2131,7 @@ async function cargarCarpeta() { if (!soportaCarpeta) return; try { carpeta = aw
 function estadoCarpeta() {
   const ult = datos.ultimaCopia ? ` · Última copia: ${new Date(datos.ultimaCopia).toLocaleString('es-ES')}` : '';
   $('estadoCarpeta').innerHTML = !soportaCarpeta ? 'Este navegador no permite elegir carpeta: las copias se descargarán en <b>Descargas</b>. Use Google Chrome o Microsoft Edge.' + ult
-    : carpeta ? `Carpeta de copias: <b>${esc(carpeta.name)}</b>${ult}` : '<span style="color:#b42318"><b>No hay carpeta elegida.</b> Elija una para activar la copia automática.</span>';
+    : carpeta ? `Carpeta de copias: <b>${esc(carpeta.name)}</b>${ult}${nubeActiva() ? textoCopiaSemanal() : ''}` : '<span style="color:#b42318"><b>No hay carpeta elegida.</b> Elija una para activar la copia automática.</span>';
   const av = $('avisoCopia'); av.classList.toggle('oculto', nubeActiva() || !(soportaCarpeta && !carpeta));
   av.innerHTML = 'Copia automática desactivada: elija la carpeta de copias en «Ajustes».';
 }
@@ -2139,7 +2139,7 @@ function pedirPermisoCarpeta() {
   if (!carpeta || !carpeta.requestPermission) return Promise.resolve(false);
   return carpeta.queryPermission({ mode: 'readwrite' }).then(p => p === 'granted' ? true : carpeta.requestPermission({ mode: 'readwrite' }).then(r => r === 'granted')).catch(() => false);
 }
-async function escribirFichero(n, t) { const fh = await carpeta.getFileHandle(n, { create: true }); const w = await fh.createWritable(); await w.write(t); await w.close(); }
+async function escribirFichero(n, t, dir = carpeta) { const fh = await dir.getFileHandle(n, { create: true }); const w = await fh.createWritable(); await w.write(t); await w.close(); }
 let ultimaDescargaFallback = 0;
 const nomCentroArch = () => 'gestion trasteros ' + centroNom(CENTRO);
 async function copiaAutomatica(permiso) {
@@ -2492,7 +2492,7 @@ function pantallaCentrosNube(capa) {
     <p class="nota" style="margin-top:14px">Usuario: <b>${esc(yo.email)}</b>${soyAdmin ? ' (administrador)' : ''}</p>
     <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">${soyAdmin ? '<button class="btn sec" id="btnUsuarios">Usuarios y permisos</button>' : ''}<button class="btn sec" id="btnSalir">Cerrar sesión</button></div></div>`;
   document.body.appendChild(capa);
-  capa.onclick = e => { const b = e.target.closest('.centroBtn'); if (b) { capa.remove(); entrarCentro(b.dataset.c); return; }
+  capa.onclick = e => { const b = e.target.closest('.centroBtn'); if (b) { if (tocaCopiaSemanal()) copiaSemanal(pedirPermisoCarpeta()); capa.remove(); entrarCentro(b.dataset.c); return; }
     if (e.target.id === 'btnUsuarios') pantallaUsuarios(); if (e.target.id === 'btnSalir') cerrarSesion(); };
 }
 // Al abrir, ocupar toda la pantalla en la que está la ventana (sin pasar a pantalla completa)
@@ -2503,7 +2503,7 @@ function maximizarVentana() {
 async function iniciar() {
   maximizarVentana();
   if (nubeActiva()) {
-    try { await pantallaLogin(); await cargarPermisos(); try { await sincronizarRecursos(); } catch (e) { console.warn('recursos', e); } }
+    try { await pantallaLogin(); await cargarPermisos(); try { await sincronizarRecursos(); } catch (e) { console.warn('recursos', e); } await cargarCarpeta(); }
     catch (e) { alert('No se pudo conectar con la nube: ' + (e.message || e) + '\n\nCompruebe la conexión a internet y vuelva a abrir el programa.'); return; }
   }
   pantallaCentros();
@@ -2744,7 +2744,7 @@ function arrancar(cid, yaCargado) {
     if (!soportaCarpeta) return mensaje('msgCarpeta', 'Este navegador no permite elegir carpeta. Use Chrome o Edge.', false);
     try { const h = await window.showDirectoryPicker({ id: 'copiasGestionTrasteros', mode: 'readwrite', startIn: 'documents' }); carpeta = h;
       try { await idb('readwrite', st => st.put(h, 'carpeta')); } catch (e) { mensaje('msgCarpeta', 'Aviso: la carpeta no quedará recordada (' + e.message + ').', false); }
-      const ok = await copiaAutomatica(Promise.resolve(true)); mensaje('msgCarpeta', ok ? `Carpeta «${h.name}» guardada. Primera copia realizada.` : 'Carpeta guardada, pero no se pudo escribir la copia.', ok);
+      if (nubeActiva()) await copiaSemanal(Promise.resolve(true), true); const ok = await copiaAutomatica(Promise.resolve(true)); mensaje('msgCarpeta', ok ? `Carpeta «${h.name}» guardada. Primera copia realizada.` : 'Carpeta guardada, pero no se pudo escribir la copia.', ok);
     } catch (e) { if (e.name !== 'AbortError') mensaje('msgCarpeta', 'No se pudo usar la carpeta: ' + e.message, false); }
   };
   $('btnBackup').onclick = () => { descargar(JSON.stringify(datos, null, 1), `Copia ${nomCentroArch()} ${hoyISO()}.json`, 'application/json'); mensaje('msgBackup', 'Copia descargada en la carpeta Descargas.'); };
@@ -2826,19 +2826,24 @@ function tomarFoto() {
 }
 const ordenColeccion = { clientes: x => x.codigo || x.id, contratos: x => x.codigo || x.id, facturas: x => (x.fecha || '') + (x.codigo || ''), remesas: x => x.creada || x.id, espera: x => x.alta || x.id };
 async function cargarNube(cid) {
+  const r = await leerCentroNube(cid);
+  metaVer = r.metaVer; datos = r.d; tomarFoto();
+  return r.n;
+}
+async function leerCentroNube(cid) {
   const filas = [];
   for (let desde = 0; ; desde += 1000) {
     const { data, error } = await sb.from('registros').select('tipo,id,datos,version').eq('centro', cid).order('tipo').order('id').range(desde, desde + 999);
     if (error) throw error; filas.push(...data); if (data.length < 1000) break;
   }
-  const d = datosVacios(cid); COLECCIONES.forEach(k => d[k] = []); metaVer = {};
+  const d = datosVacios(cid); COLECCIONES.forEach(k => d[k] = []); const mv = {};
   for (const f of filas) {
-    if (f.tipo === 'meta') { d[f.id] = f.datos; metaVer[f.id] = f.version; }
+    if (f.tipo === 'meta') { d[f.id] = f.datos; mv[f.id] = f.version; }
     else if (COLECCIONES.includes(f.tipo)) d[f.tipo].push(f.datos);
   }
   COLECCIONES.forEach(k => { const o = ordenColeccion[k]; d[k].sort((a, b) => String(o(a)).localeCompare(String(o(b)))); });
-  d.centroId = cid; datos = d; tomarFoto();
-  return filas.length;
+  d.centroId = cid;
+  return { d, metaVer: mv, n: filas.length };
 }
 function calcularCambios() {
   const up = [], del = [], meta = [];
@@ -3007,6 +3012,42 @@ async function sincronizarRecursos() {
     else if (x.clave.startsWith('pdf_')) MODELOS_PDF[x.clave.slice(4)] = x.valor;
   }
 }
+
+/* ---------- copia semanal completa de todos los centros (cada lunes, en el ordenador que tenga carpeta de copias) ---------- */
+const CLAVE_SEMANAL = 'gestionTrasteros_copiaSemanal';
+function lunesDe(f) { const x = new Date(f); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return isoDe(x); }
+function ultimaSemanal() { try { return localStorage.getItem(CLAVE_SEMANAL) || ''; } catch (e) { return ''; } }
+function tocaCopiaSemanal() { return nubeActiva() && !!carpeta && ultimaSemanal() < lunesDe(new Date()); }
+function textoCopiaSemanal() { const u = ultimaSemanal(); return '<br>Copia semanal de todos los centros: ' + (u ? 'última el <b>' + fmtF(u) + '</b>' : '<b>todavía no hecha</b>') + ' (se hace sola cada lunes, o el primer día de la semana que se abra el programa en este ordenador).'; }
+function avisoFlotante(t, ok = true) {
+  const a = document.createElement('div'); a.textContent = t;
+  a.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:300;max-width:420px;padding:12px 16px;border-radius:8px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);color:#fff;background:' + (ok ? '#15803d' : '#b42318');
+  document.body.appendChild(a); setTimeout(() => a.remove(), ok ? 7000 : 15000);
+}
+let copiaSemanalEnCurso = false;
+async function copiaSemanal(permiso, forzar) {
+  if (copiaSemanalEnCurso || !nubeActiva() || !carpeta || (!forzar && !tocaCopiaSemanal())) return false;
+  copiaSemanalEnCurso = true; const dir = carpeta;
+  try {
+    if (!(await permiso)) throw new Error('el navegador no ha dado permiso para escribir en la carpeta (pulse «Permitir» cuando se lo pida)');
+    const hoy = hoyISO(), hechos = [];
+    for (const cid of misCentros) {
+      const { d } = await leerCentroNube(cid);
+      await escribirFichero(`Copia semanal ${centroNomCat(cid)} ${hoy}.json`, JSON.stringify(d), dir);
+      hechos.push(`${centroNomCat(cid)} (${d.clientes.length} clientes, ${d.facturas.length} facturas)`);
+    }
+    try { localStorage.setItem(CLAVE_SEMANAL, hoy); } catch (e) {}
+    avisoFlotante(`Copia semanal guardada en «${dir.name}»: ${hechos.join(' · ')}.`);
+    if ($('estadoCarpeta')) estadoCarpeta();
+    return true;
+  } catch (e) { avisoFlotante('No se pudo hacer la copia semanal: ' + (e.message || e) + '. Se intentará la próxima vez que abra el programa.', false); return false; }
+  finally { copiaSemanalEnCurso = false; }
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const b = $('btnCopiaSemanal'); if (!b || !nubeActiva()) return;
+  b.classList.remove('oculto');
+  b.onclick = () => { if (!carpeta) return mensaje('msgCarpeta', 'Primero elija la carpeta de copias.', false); copiaSemanal(pedirPermisoCarpeta(), true); };
+});
 
 </script>
 </body>
