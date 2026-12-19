@@ -17,7 +17,7 @@
   body { font-family: Arial, Helvetica, sans-serif; margin: 0; background: #f2f4f7; color: #1d2430; font-size: 14px; }
   header { background: #1f3a5f; color: #fff; padding: 10px 20px; display: flex; align-items: center; gap: 18px; position: sticky; top: 0; z-index: 20; }
   header h1 { font-size: 20px; margin: 0; white-space: nowrap; }
-  #selCentro { overflow: hidden; } #selCentro .marcaAgua { position: fixed; left: 50%; top: 50%; width: min(96vw, 96vh); height: min(96vw, 96vh); transform: translate(-50%, -46%); opacity: .13; pointer-events: none; z-index: 0; filter: saturate(.8); }
+  #selCentro, #capaLogin { overflow: hidden; } #selCentro .marcaAgua, #capaLogin .marcaAgua { position: fixed; left: 50%; top: 50%; width: min(96vw, 96vh); height: min(96vw, 96vh); transform: translate(-50%, -46%); opacity: .13; pointer-events: none; z-index: 0; filter: saturate(.8); }
   .subnav { position: sticky; top: 86px; z-index: 6; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: #f3f5f9; padding: 8px 0; margin-bottom: 4px; font-size: 13px; color: #5a6b7d; }
   .ancla { scroll-margin-top: 140px; }
   header .marca { display: flex; align-items: center; gap: 10px; } .logo-cab { width: 60px; height: 60px; flex: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
@@ -97,6 +97,23 @@
   /* ======= IMPRESIÓN ======= */
   #zonaImpresion { display: none; }
   @page { size: A4 portrait; margin: 0; }
+  /* Móvil y tablet */
+  @media (max-width: 760px) {
+    body { font-size: 15px; }
+    header { flex-wrap: wrap; padding: 8px 10px; gap: 8px; }
+    header h1 { font-size: 17px; }
+    nav { flex-wrap: nowrap; overflow-x: auto; width: 100%; order: 3; -webkit-overflow-scrolling: touch; }
+    nav button { white-space: nowrap; flex: none; padding: 10px 12px; }
+    #btnCambiarCentro { margin-left: auto; padding: 8px 10px; font-size: 13px; }
+    main { padding: 10px; }
+    .fila > div { min-width: 100%; }
+    table { display: block; overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; }
+    input, select, textarea { font-size: 16px !important; }
+    .btn { padding: 10px 14px; }
+    .capa { padding-top: 2vh; }
+    .modal { width: 98vw !important; max-height: 94vh; padding: 14px 12px; }
+    .centroBtn { min-width: 100%; }
+  }
   @media print {
     body { background: #fff; }
     header, main, .capa { display: none !important; }
@@ -2115,7 +2132,7 @@ function estadoCarpeta() {
   const ult = datos.ultimaCopia ? ` · Última copia: ${new Date(datos.ultimaCopia).toLocaleString('es-ES')}` : '';
   $('estadoCarpeta').innerHTML = !soportaCarpeta ? 'Este navegador no permite elegir carpeta: las copias se descargarán en <b>Descargas</b>. Use Google Chrome o Microsoft Edge.' + ult
     : carpeta ? `Carpeta de copias: <b>${esc(carpeta.name)}</b>${ult}` : '<span style="color:#b42318"><b>No hay carpeta elegida.</b> Elija una para activar la copia automática.</span>';
-  const av = $('avisoCopia'); av.classList.toggle('oculto', !(soportaCarpeta && !carpeta));
+  const av = $('avisoCopia'); av.classList.toggle('oculto', nubeActiva() || !(soportaCarpeta && !carpeta));
   av.innerHTML = 'Copia automática desactivada: elija la carpeta de copias en «Ajustes».';
 }
 function pedirPermisoCarpeta() {
@@ -2127,6 +2144,7 @@ let ultimaDescargaFallback = 0;
 const nomCentroArch = () => 'gestion trasteros ' + centroNom(CENTRO);
 async function copiaAutomatica(permiso) {
   try {
+    if (nubeActiva() && !carpeta) return false; // en la nube los datos ya están guardados: la copia en carpeta es opcional
     if (!soportaCarpeta) { if (Date.now() - ultimaDescargaFallback > 600000) { ultimaDescargaFallback = Date.now(); datos.ultimaCopia = new Date().toISOString(); guardarLocal(); descargar(JSON.stringify(datos), `Copia ${nomCentroArch()} ${hoyISO()}.json`, 'application/json'); } return true; }
     if (!carpeta) { estadoCarpeta(); return false; }
     if (!(await permiso)) throw new Error('el navegador no ha dado permiso para escribir en la carpeta (pulse «Permitir» cuando se lo pida)');
