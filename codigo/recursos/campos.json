@@ -1,0 +1,971 @@
+{
+"MITRASTERO": [
+{
+"p": 0,
+"x": 116.2,
+"f": "Helvetica-Bold",
+"s": 11,
+"t": "{CONTRATO}",
+"y": 708.19
+},
+{
+"p": 0,
+"x": 116.2,
+"f": "Helvetica-Bold",
+"s": 11,
+"t": "{NUMERO}",
+"y": 685.49
+},
+{
+"p": 0,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE}",
+"max": 250,
+"y": 642.99
+},
+{
+"p": 0,
+"x": 413.9,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "DNI / CIF:    {CLIENTE_NIF}",
+"y": 642.99
+},
+{
+"p": 0,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_DIR}",
+"max": 390,
+"y": 625.99
+},
+{
+"p": 0,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_POB}",
+"max": 110,
+"y": 608.99
+},
+{
+"p": 0,
+"x": 272.1,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "C.P.  {CLIENTE_CP}",
+"y": 608.99
+},
+{
+"p": 0,
+"x": 413.9,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "Provincia:  {CLIENTE_PROV}",
+"max": 138,
+"y": 608.99
+},
+{
+"p": 0,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_TEL}",
+"y": 591.99
+},
+{
+"p": 0,
+"x": 339.0,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_TEL2}",
+"y": 591.99
+},
+{
+"p": 0,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_EMAIL}",
+"max": 390,
+"y": 574.99
+},
+{
+"p": 0,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{NUMERO}",
+"y": 495.59
+},
+{
+"p": 0,
+"x": 294.8,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "Fecha inicio: {FECHA_INICIO_CORTA}",
+"y": 495.59
+},
+{
+"p": 0,
+"x": 422.4,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "Tamaño Módulo m2: {M2}",
+"y": 495.59
+},
+{
+"p": 0,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{PRECIO_LISTA}  €",
+"y": 478.59
+},
+{
+"p": 0,
+"x": 130.4,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{PROMOCION}",
+"y": 461.59
+},
+{
+"p": 0,
+"x": 343.0,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "Precio mes con descuento:  {PRECIO_DTO}",
+"y": 444.59
+},
+{
+"p": 0,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{FORMA_PAGO_TXT}",
+"y": 336.89
+},
+{
+"p": 0,
+"x": 130.4,
+"f": "Helvetica",
+"s": 11,
+"t": "Badajoz a:        {DIA}        {MES_NOMBRE}          del         {ANIO}",
+"y": 244.69
+},
+{
+"p": 1,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE}",
+"max": 390,
+"y": 402.09
+},
+{
+"p": 1,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_NIF}",
+"y": 385.09
+},
+{
+"p": 1,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_DIR}",
+"max": 390,
+"y": 367.99
+},
+{
+"p": 1,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_CP}",
+"y": 350.99
+},
+{
+"p": 1,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_POB}",
+"y": 333.99
+},
+{
+"p": 1,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_PROV}",
+"y": 316.99
+},
+{
+"p": 1,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_BIC}",
+"y": 282.99
+},
+{
+"p": 1,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_IBAN}",
+"y": 265.99
+},
+{
+"p": 1,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{FORMA_PAGO_TXT}",
+"y": 248.99
+},
+{
+"p": 1,
+"x": 130.4,
+"f": "Helvetica",
+"s": 11,
+"t": "Badajoz a:        {DIA}        {MES_NOMBRE}          del         {ANIO}",
+"y": 227.69
+}
+],
+"HIPPOBOX": [
+{
+"p": 0,
+"x": 116.2,
+"f": "Helvetica-Bold",
+"s": 11,
+"t": "{CONTRATO}",
+"y": 708.19
+},
+{
+"p": 0,
+"x": 116.2,
+"f": "Helvetica-Bold",
+"s": 11,
+"t": "{NUMERO}",
+"y": 685.49
+},
+{
+"p": 0,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE}",
+"max": 250,
+"y": 642.99
+},
+{
+"p": 0,
+"x": 413.9,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "DNI / CIF:    {CLIENTE_NIF}",
+"y": 642.99
+},
+{
+"p": 0,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_DIR}",
+"max": 390,
+"y": 625.99
+},
+{
+"p": 0,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_POB}",
+"max": 110,
+"y": 608.99
+},
+{
+"p": 0,
+"x": 272.1,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "C.P.  {CLIENTE_CP}",
+"y": 608.99
+},
+{
+"p": 0,
+"x": 413.9,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "Provincia:  {CLIENTE_PROV}",
+"max": 138,
+"y": 608.99
+},
+{
+"p": 0,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_TEL}",
+"y": 591.99
+},
+{
+"p": 0,
+"x": 339.0,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_TEL2}",
+"y": 591.99
+},
+{
+"p": 0,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_EMAIL}",
+"max": 390,
+"y": 574.99
+},
+{
+"p": 0,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{NUMERO}",
+"y": 495.59
+},
+{
+"p": 0,
+"x": 294.8,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "Fecha inicio: {FECHA_INICIO_CORTA}",
+"y": 495.59
+},
+{
+"p": 0,
+"x": 422.4,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "Tamaño Módulo m2: {M2}",
+"y": 495.59
+},
+{
+"p": 0,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{PRECIO_LISTA}  €",
+"y": 478.59
+},
+{
+"p": 0,
+"x": 130.4,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{PROMOCION}",
+"y": 461.59
+},
+{
+"p": 0,
+"x": 343.0,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "Precio mes con descuento:  {PRECIO_DTO}",
+"y": 444.59
+},
+{
+"p": 0,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{FORMA_PAGO_TXT}",
+"y": 336.89
+},
+{
+"p": 0,
+"x": 130.4,
+"f": "Helvetica",
+"s": 11,
+"t": "Badajoz a:        {DIA}        {MES_NOMBRE}          del         {ANIO}",
+"y": 244.69
+},
+{
+"p": 1,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE}",
+"max": 390,
+"y": 402.09
+},
+{
+"p": 1,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_NIF}",
+"y": 385.09
+},
+{
+"p": 1,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_DIR}",
+"max": 390,
+"y": 367.99
+},
+{
+"p": 1,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_CP}",
+"y": 350.99
+},
+{
+"p": 1,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_POB}",
+"y": 333.99
+},
+{
+"p": 1,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_PROV}",
+"y": 316.99
+},
+{
+"p": 1,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_BIC}",
+"y": 282.99
+},
+{
+"p": 1,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_IBAN}",
+"y": 265.99
+},
+{
+"p": 1,
+"x": 158.7,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{FORMA_PAGO_TXT}",
+"y": 248.99
+},
+{
+"p": 1,
+"x": 130.4,
+"f": "Helvetica",
+"s": 11,
+"t": "Badajoz a:        {DIA}        {MES_NOMBRE}          del         {ANIO}",
+"y": 227.69
+},
+{
+"p": 2,
+"x": 45.3,
+"f": "Helvetica-Bold",
+"s": 9.5,
+"t": "En Badajoz, a {DIA2} de {MES_NOMBRE} de {ANIO}",
+"y": 610.89
+},
+{
+"p": 2,
+"x": 45.3,
+"f": "Helvetica-Bold",
+"s": 9.5,
+"t": "Módulo nº: {NUMERO}",
+"y": 596.69
+},
+{
+"p": 2,
+"x": 45.3,
+"f": "Helvetica-Bold",
+"s": 9.5,
+"t": "Clave Acceso: {CLAVE}",
+"y": 582.49
+},
+{
+"p": 2,
+"x": 334.1,
+"f": "Helvetica",
+"s": 9.5,
+"t": "Don/Doña/Empresa {CLIENTE}, en adelante el CLIENTE con NIF {CLIENTE_NIF}, y domicilio en {CLIENTE_DIR_COMPLETA}, con número de teléfono/móvil {CLIENTE_TEL}.",
+"parrafo": {
+"x1": 45.3,
+"ancho": 510,
+"alto": 14.2,
+"lineas": 4
+},
+"y": 539.99
+},
+{
+"p": 2,
+"x": 45.3,
+"f": "Helvetica",
+"s": 9.5,
+"t": "el Módulo {NUMERO} Fecha de inicio: {FECHA_INICIO_CORTA}.",
+"y": 367.09
+},
+{
+"p": 2,
+"x": 45.3,
+"f": "Helvetica",
+"s": 9.5,
+"t": "Módulo número {NUMERO} a {TARIFA_COMA}€ por mes, más IVA legalmente establecido.",
+"y": 273.49
+},
+{
+"p": 3,
+"x": 45.3,
+"f": "Helvetica",
+"s": 9.5,
+"t": "Se establece que el pago de los servicios se realizará mediante {FORMA_PAGO_FRASE}.",
+"max": 515,
+"y": 789.39
+}
+],
+"FAC_HIPPOBOX": [
+{
+"x": 116.2,
+"f": "Helvetica-Bold",
+"s": 11,
+"t": "{FECHA_CORTA}",
+"p": 0,
+"y": 685.49
+},
+{
+"x": 116.2,
+"f": "Helvetica-Bold",
+"s": 11,
+"t": "{FACTURA}",
+"max": 70,
+"p": 0,
+"y": 662.89
+},
+{
+"x": 243.8,
+"f": "Helvetica",
+"s": 20,
+"t": "{TITULO}",
+"col": [
+0.506,
+0.506,
+0.506
+],
+"max": 300,
+"p": 0,
+"y": 671.49
+},
+{
+"x": 130.4,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE}",
+"max": 280,
+"p": 0,
+"y": 620.29
+},
+{
+"x": 413.9,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "DNI / CIF:    {CLIENTE_NIF}",
+"max": 138,
+"p": 0,
+"y": 620.29
+},
+{
+"x": 130.4,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_DIR}",
+"max": 415,
+"p": 0,
+"y": 603.29
+},
+{
+"x": 130.4,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_POB}",
+"max": 195,
+"p": 0,
+"y": 586.29
+},
+{
+"x": 328.8,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "C.P.  {CLIENTE_CP}",
+"p": 0,
+"y": 586.29
+},
+{
+"x": 413.9,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "Provincia:  {CLIENTE_PROV}",
+"max": 138,
+"p": 0,
+"y": 586.29
+},
+{
+"x": 130.4,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_TEL}",
+"max": 82,
+"p": 0,
+"y": 569.29
+},
+{
+"x": 215.4,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "Contrato nº:  {CONTRATO}",
+"max": 166,
+"p": 0,
+"y": 569.29
+},
+{
+"x": 385.5,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "Pago: {PAGO}",
+"max": 165,
+"p": 0,
+"y": 569.29
+},
+{
+"x": 130.4,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_EMAIL}",
+"max": 280,
+"p": 0,
+"y": 552.29
+},
+{
+"x": 413.9,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "Cod.Tarjeta:{CLAVE}",
+"max": 138,
+"p": 0,
+"y": 552.29
+},
+{
+"x": 45.3,
+"f": "Helvetica",
+"s": 9,
+"t": "{CONCEPTO}",
+"max": 440,
+"p": 0,
+"y": 511.79
+},
+{
+"der": 532.3,
+"f": "Helvetica",
+"s": 9,
+"t": "{TOTAL_P} €",
+"p": 0,
+"y": 511.79
+},
+{
+"cen": 73.8,
+"f": "Helvetica",
+"s": 10,
+"t": "{IMPORTE_P} €",
+"p": 0,
+"y": 477.49
+},
+{
+"cen": 136.0,
+"f": "Helvetica",
+"s": 10,
+"t": "{PCT_FIN}",
+"p": 0,
+"y": 477.49
+},
+{
+"cen": 198.4,
+"f": "Helvetica",
+"s": 10,
+"t": "{IMP_FIN}",
+"p": 0,
+"y": 477.49
+},
+{
+"cen": 260.8,
+"f": "Helvetica",
+"s": 10,
+"t": "{BASE_P} €",
+"p": 0,
+"y": 477.49
+},
+{
+"cen": 385.5,
+"f": "Helvetica",
+"s": 10,
+"t": "{IVA_PCT}",
+"p": 0,
+"y": 477.49
+},
+{
+"cen": 447.9,
+"f": "Helvetica",
+"s": 10,
+"t": "{CUOTA_P} €",
+"p": 0,
+"y": 477.49
+},
+{
+"cen": 515.9,
+"f": "Helvetica",
+"s": 10,
+"t": "{TOTAL_P}",
+"p": 0,
+"y": 477.49
+},
+{
+"der": 534.0,
+"f": "Helvetica-Bold",
+"s": 10,
+"t": "{TOTAL_P} €",
+"p": 0,
+"y": 457.59
+}
+],
+"FAC_MITRASTERO": [
+{
+"x": 116.2,
+"f": "Helvetica-Bold",
+"s": 11,
+"t": "{FECHA_CORTA}",
+"p": 0,
+"y": 685.49
+},
+{
+"x": 116.2,
+"f": "Helvetica-Bold",
+"s": 11,
+"t": "{FACTURA}",
+"max": 70,
+"p": 0,
+"y": 662.89
+},
+{
+"x": 243.8,
+"f": "Helvetica",
+"s": 20,
+"t": "{TITULO}",
+"col": [
+0.506,
+0.506,
+0.506
+],
+"max": 300,
+"p": 0,
+"y": 671.49
+},
+{
+"x": 130.4,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE}",
+"max": 280,
+"p": 0,
+"y": 620.29
+},
+{
+"x": 413.9,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "DNI / CIF:    {CLIENTE_NIF}",
+"max": 138,
+"p": 0,
+"y": 620.29
+},
+{
+"x": 130.4,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_DIR}",
+"max": 415,
+"p": 0,
+"y": 603.29
+},
+{
+"x": 130.4,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_POB}",
+"max": 195,
+"p": 0,
+"y": 586.29
+},
+{
+"x": 328.8,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "C.P.  {CLIENTE_CP}",
+"p": 0,
+"y": 586.29
+},
+{
+"x": 413.9,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "Provincia:  {CLIENTE_PROV}",
+"max": 138,
+"p": 0,
+"y": 586.29
+},
+{
+"x": 130.4,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_TEL}",
+"max": 82,
+"p": 0,
+"y": 569.29
+},
+{
+"x": 215.4,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "Contrato nº:  {CONTRATO}",
+"max": 166,
+"p": 0,
+"y": 569.29
+},
+{
+"x": 385.5,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "Pago: {PAGO}",
+"max": 165,
+"p": 0,
+"y": 569.29
+},
+{
+"x": 130.4,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "{CLIENTE_EMAIL}",
+"max": 280,
+"p": 0,
+"y": 552.29
+},
+{
+"x": 413.9,
+"f": "Helvetica-Oblique",
+"s": 11,
+"t": "Cod.Tarjeta:{CLAVE}",
+"max": 138,
+"p": 0,
+"y": 552.29
+},
+{
+"x": 45.3,
+"f": "Helvetica",
+"s": 9,
+"t": "{CONCEPTO}",
+"max": 440,
+"p": 0,
+"y": 511.79
+},
+{
+"der": 532.3,
+"f": "Helvetica",
+"s": 9,
+"t": "{TOTAL_P} €",
+"p": 0,
+"y": 511.79
+},
+{
+"cen": 73.8,
+"f": "Helvetica",
+"s": 10,
+"t": "{IMPORTE_P} €",
+"p": 0,
+"y": 477.49
+},
+{
+"cen": 136.0,
+"f": "Helvetica",
+"s": 10,
+"t": "{PCT_FIN}",
+"p": 0,
+"y": 477.49
+},
+{
+"cen": 198.4,
+"f": "Helvetica",
+"s": 10,
+"t": "{IMP_FIN}",
+"p": 0,
+"y": 477.49
+},
+{
+"cen": 260.8,
+"f": "Helvetica",
+"s": 10,
+"t": "{BASE_P} €",
+"p": 0,
+"y": 477.49
+},
+{
+"cen": 385.5,
+"f": "Helvetica",
+"s": 10,
+"t": "{IVA_PCT}",
+"p": 0,
+"y": 477.49
+},
+{
+"cen": 447.9,
+"f": "Helvetica",
+"s": 10,
+"t": "{CUOTA_P} €",
+"p": 0,
+"y": 477.49
+},
+{
+"cen": 515.9,
+"f": "Helvetica",
+"s": 10,
+"t": "{TOTAL_P}",
+"p": 0,
+"y": 477.49
+},
+{
+"der": 534.0,
+"f": "Helvetica-Bold",
+"s": 10,
+"t": "{TOTAL_P} €",
+"p": 0,
+"y": 457.59
+}
+]
+}

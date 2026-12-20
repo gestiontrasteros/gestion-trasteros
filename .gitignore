@@ -1,0 +1,5 @@
+codigo/privado/
+codigo/salida/
+*.json.bak
+__pycache__/
+.DS_Store
