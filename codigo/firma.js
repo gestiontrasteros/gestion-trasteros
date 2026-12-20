@@ -65,6 +65,8 @@ function firmarContrato(k) {
     cv.addEventListener('pointermove', e => {
       if (modoTP) { if (dibujando) punto(pos(e)); return; }
       if (!dibujando) { if (e.pointerType !== 'touch' && (e.buttons & 1)) empezar(e); return; }
+      // Si el lápiz se levantó sin avisar (o se mueve el trackpad sin pulsar), el trazo termina
+      if (e.pointerType !== 'touch' && !(e.buttons & 1)) return fin();
       e.preventDefault(); const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; (evs.length ? evs : [e]).forEach(x => punto(pos(x)));
     });
     const fin = () => { if (dibujando) { dibujando = false; if (ult && medio) { ctx.beginPath(); ctx.moveTo(medio.x, medio.y); ctx.lineTo(ult.x, ult.y); ctx.stroke(); } trazos++; $('fiAceptar').disabled = false; } };
@@ -75,8 +77,10 @@ function firmarContrato(k) {
     const conPuntero = window.matchMedia && window.matchMedia('(pointer: fine)').matches && !('ontouchstart' in window);
     if (conPuntero && capa.requestFullscreen) capa.requestFullscreen().catch(() => { });
     if (conPuntero) { const b = $('fiTP'); b.style.display = ''; b.onclick = () => { if (dibujando) fin(); modoTP = !modoTP; b.textContent = modoTP ? 'Volver al modo normal' : 'Firmar con el trackpad'; b.classList.toggle('ok', modoTP); infoTP(); }; }
-    const cerrar = ok => { window.removeEventListener('resize', alRedim); if (document.fullscreenElement === capa && document.exitFullscreen) document.exitFullscreen().catch(() => { });
+    const cerrar = ok => { window.removeEventListener('resize', alRedim); document.removeEventListener('keydown', teclas); if (document.fullscreenElement === capa && document.exitFullscreen) document.exitFullscreen().catch(() => { });
       capa.remove(); document.documentElement.classList.remove('fiAbierta'); resolve(ok); };
+    const teclas = e => { if (e.key === 'Enter' && !$('fiAceptar').disabled) { e.preventDefault(); $('fiAceptar').click(); } else if (e.key === 'Escape' && !document.fullscreenElement) $('fiCancelar').click(); };
+    document.addEventListener('keydown', teclas);
     $('fiBorrar').onclick = () => { dibujando = false; ajustar(); if (typeof infoTP === 'function') infoTP(); };
     $('fiCancelar').onclick = () => { if (!trazos || confirmar('¿Salir sin guardar la firma?')) cerrar(false); };
     $('fiVer').onclick = () => (document.fullscreenElement && document.exitFullscreen ? document.exitFullscreen().catch(() => { }) : Promise.resolve()).then(() => contratoPDF(k)).then(b => { const u = URL.createObjectURL(new Blob([b], { type: 'application/pdf' })); if (!window.open(u, '_blank')) guardarBytes(b, `Contrato ${k.codigo}.pdf`); });
