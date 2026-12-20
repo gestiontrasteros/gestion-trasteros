@@ -430,6 +430,7 @@
     <div class="fila" style="margin-top:12px">
       <div class="aj"><label class="check"><input type="checkbox" id="recFirma" checked> Incluir firma</label></div>
       <div class="aj"><label class="check"><input type="checkbox" id="recCorte"> Línea de corte</label></div>
+      <div class="aj"><label class="check" title="Para reimprimir también los que ya se entregaron con un justificante individual o un pago adelantado"><input type="checkbox" id="recYaEmitidos"> Incluir los ya entregados aparte</label></div>
       <div></div>
       <div class="aj"><button class="btn" id="btnImprimirRec">Imprimir justificantes</button></div>
     </div>
@@ -450,7 +451,8 @@
       <div class="aj"><label class="check"><input type="checkbox" id="indFirma" checked> Incluir firma</label></div>
       <div class="aj"><button class="btn" id="btnImprimirInd">Imprimir justificante</button></div>
     </div>
-    <p class="nota">Para pagos fuera de fecha, atrasos, adelantos o duplicados. El importe se toma del contrato y puede cambiarse solo para este justificante.</p>
+    <div id="indAviso" class="aviso oculto" style="margin-top:10px"></div>
+    <p class="nota">Para pagos fuera de fecha, atrasos, adelantos o duplicados. El importe se toma del contrato y puede cambiarse solo para este justificante. Queda anotado y ese mes <b>no vuelve a salir</b> en los justificantes del mes.</p>
   </div>
 </section>
 
@@ -1474,7 +1476,7 @@ function facturarContrato(k, esAlta) {
     if (esAlta) setTimeout(async () => { const firmado = confirmar('¿Firmar ahora el contrato? (el cliente firma con el dedo en la pantalla)') && await firmarContrato(k);
       if (firmado) refrescarTodo();
       if (emailValido(cli.email) && confirmar(`${firmado ? 'Contrato firmado.\n\n' : ''}¿Enviar ahora el contrato por email a ${cli.email}?`)) enviarContrato(k, 'msgCon'); }, 400);
-    if (k.forma === 'EF') { if (confirmar(`Factura ${f.codigo} emitida por ${euros(f.total)} (efectivo).\n\n¿Imprimir ahora el justificante de pago?`)) imprimirHTML(htmlHojaRecibo(datosRecibo(k, f.total, mes, anio), mes, anio, o.fecha, { firma: true, corte: false })); }
+    if (k.forma === 'EF') { if (confirmar(`Factura ${f.codigo} emitida por ${euros(f.total)} (efectivo).\n\n¿Imprimir ahora el justificante de pago?`)) { imprimirHTML(htmlHojaRecibo(datosRecibo(k, f.total, mes, anio), mes, anio, o.fecha, { firma: true, corte: false })); anotarJustificante(k, mes, anio, o.fecha, f.total, 'factura'); cambios(); } }
     else { if (confirmar(`Factura ${f.codigo} emitida por ${euros(f.total)}. ¿Imprimirla ahora?`)) imprimirFacturas([f]);
       if (k.forma === 'SEPA' && confirmar(`¿Generar ahora el fichero SEPA de este recibo (${euros(f.total)}) para enviarlo al banco?\n\nSi no, podrá hacerlo después desde «Remesas SEPA» o con el botón «Fichero SEPA» de la factura.`)) setTimeout(() => sepaSuelto(f, 'msgCon'), 50); }
   }, { textoGuardar: esAlta ? 'Emitir factura de alta' : 'Emitir factura', alAbrir: (f) => { const sm = f.querySelector('#fm_mes'), sa = f.querySelector('#fm_anio'), sf = f.querySelector('#fm_fecha'), st = f.querySelector('#fm_tarifa'), sp = f.querySelector('#fm_prorr');
@@ -1522,7 +1524,7 @@ function emitirAdelanto(kk, mes, anio, n, fecha, cobrar, medio) {
 function ofrecerImprimirAdelanto(kk, r, fecha, cobrado) {
   setTimeout(() => {
     if (kk.forma === 'EF') { if (confirmar(`${r.todas.length} mes(es) ${cobrado ? 'cobrados' : 'facturados'}: ${r.per} · ${euros(r.tot)}.\n\n¿Imprimir ahora los justificantes de pago?`))
-      imprimirHTML(r.todas.map(f => htmlHojaRecibo(datosRecibo(kk, f.total, f.mes, f.anio), f.mes, f.anio, fecha, { firma: true, corte: false })).join('')); }
+      { imprimirHTML(r.todas.map(f => htmlHojaRecibo(datosRecibo(kk, f.total, f.mes, f.anio), f.mes, f.anio, fecha, { firma: true, corte: false })).join('')); r.todas.forEach(f => anotarJustificante(kk, f.mes, f.anio, fecha, f.total, 'adelanto')); cambios(); } }
     else if (confirmar(`${r.todas.length} factura(s) emitidas: ${r.per} · ${euros(r.tot)}.\n\n¿Imprimirlas ahora?`)) imprimirFacturas(r.todas);
   }, 300);
 }
@@ -1786,27 +1788,51 @@ function datosRecibo(k, importe, mes, anio) {
   const c = cliente(k.clienteId) || {};
   return { nombre: c.nombre || '', importe: importe != null ? importe : totalMes(k, mes, anio), trastero: k.trastero, plaza: tipoUnidad(k.centro, k.trastero) === 'plaza' };
 }
+// Registro de justificantes ya entregados (por contrato y mes), para no repetirlos en la impresión del mes
+const claveJ = (mes, anio) => anio + '-' + mes;
+function anotarJustificante(k, mes, anio, fecha, importe, origen) {
+  if (!k) return; if (!k.justif) k.justif = {};
+  const ant = k.justif[claveJ(mes, anio)];
+  if (origen === 'mes' && ant && ant.origen !== 'mes') return; // no tapar un individual/adelanto con la impresión del mes
+  k.justif[claveJ(mes, anio)] = { fecha, importe: r2(importe), origen, en: new Date().toISOString() };
+}
+// ¿Ese mes ya se entregó aparte (individual, adelanto o al facturar)? Devuelve el motivo o null
+function justificanteAparte(k, mes, anio) {
+  const j = (k.justif || {})[claveJ(mes, anio)];
+  if (j && j.origen !== 'mes') return { fecha: j.fecha, txt: { individual: 'justificante individual', adelanto: 'pago por adelantado', factura: 'al emitir la factura' }[j.origen] || 'aparte' };
+  const ad = datos.facturas.find(f => f.contratoId === k.id && f.adelantada && !f.anulada && cubreMes(f, mes, anio));
+  if (ad) return { fecha: ad.fechaCobro || ad.fecha, txt: 'pago por adelantado (' + ad.codigo + ')' };
+  return null;
+}
 // Contratos en efectivo vigentes en el mes (los que llevan recibo)
 function contratosRecibo(mes, anio) {
   const ini = iso(anio, mes, 1), fin = iso(anio, mes, ultimoDia(anio, mes));
   return datos.contratos.filter(k => k.forma === 'EF' && k.inicio <= fin && (!k.fin || k.fin >= ini)).sort(cmpCT);
 }
+const recibosAImprimir = (mes, anio) => contratosRecibo(mes, anio).filter(k => $('recYaEmitidos').checked || !justificanteAparte(k, mes, anio));
 function refrescarRecibos() {
-  const mes = Number($('recMes').value), anio = Number($('recAnio').value), l = contratosRecibo(mes, anio);
+  const mes = Number($('recMes').value), anio = Number($('recAnio').value), todos = contratosRecibo(mes, anio), l = recibosAImprimir(mes, anio);
+  const aparte = todos.filter(k => justificanteAparte(k, mes, anio));
   const total = l.reduce((s, k) => s + totalMes(k, mes, anio), 0);
-  $('infoRecibos').innerHTML = `Se imprimirán <b>${l.length}</b> justificantes de pago (${l.length} folios) · Total: <b>${euros(total)}</b>`;
+  $('infoRecibos').innerHTML = `Se imprimirán <b>${l.length}</b> justificantes de pago (${l.length} folios) · Total: <b>${euros(total)}</b>`
+    + (aparte.length ? ` · <b>${aparte.length}</b> ya entregado${aparte.length > 1 ? 's' : ''} aparte ${$('recYaEmitidos').checked ? '(se imprimen también)' : '(no se imprimen)'}` : '');
   $('btnImprimirRec').disabled = !l.length;
-  $('tablaRecibos').innerHTML = `<tr><th>${UL()}</th><th>Cliente</th><th>Contrato</th><th class="num">Importe</th><th>Observación</th></tr>` + l.map(k => {
+  $('tablaRecibos').innerHTML = `<tr><th>${UL()}</th><th>Cliente</th><th>Contrato</th><th class="num">Importe</th><th>Observación</th></tr>` + todos.map(k => { const ap = justificanteAparte(k, mes, anio), fuera = ap && !$('recYaEmitidos').checked;
     const ini = iso(anio, mes, 1), fin = iso(anio, mes, ultimoDia(anio, mes));
     const obs = k.fin && k.fin <= fin ? 'Baja el ' + fmtF(k.fin) : (k.inicio >= ini ? 'Alta el ' + fmtF(k.inicio) : '');
-    return `<tr><td><b>${etqU(k.centro, k.trastero)}</b></td><td>${esc((cliente(k.clienteId) || {}).nombre)}</td><td>${esc(k.codigo)}</td><td class="num">${euros(totalMes(k, mes, anio))}</td><td>${obs}${(facturaVigenteDe(k.id, mes, anio) || {}).concepto && / días\)$/.test(facturaVigenteDe(k.id, mes, anio).concepto) ? ' · prorrateado' : ''}</td></tr>`; }).join('');
+    return `<tr class="${fuera ? 'gris' : ''}"><td><b>${etqU(k.centro, k.trastero)}</b></td><td>${esc((cliente(k.clienteId) || {}).nombre)}</td><td>${esc(k.codigo)}</td><td class="num">${euros(totalMes(k, mes, anio))}</td><td>${ap ? `<span class="etq F" title="No sale en la impresión del mes">Ya entregado ${fmtF(ap.fecha)} · ${esc(ap.txt)}</span> ` : ''}${obs}${(facturaVigenteDe(k.id, mes, anio) || {}).concepto && / días\)$/.test(facturaVigenteDe(k.id, mes, anio).concepto) ? ' · prorrateado' : ''}</td></tr>`; }).join('');
   // justificante individual: contratos en efectivo vigentes o con baja reciente
   const sel = $('indContrato'), prev = sel.value;
   const lk = datos.contratos.filter(k => k.forma === 'EF').sort((a, b) => (vigenteOFuturo(b) - vigenteOFuturo(a)) || cmpCT(a, b));
   sel.innerHTML = lk.map(k => `<option value="${k.id}">${esc(k.trastero)} — ${esc((cliente(k.clienteId) || {}).nombre)}${vigenteOFuturo(k) ? '' : ' (baja ' + fmtF(k.fin) + ')'}</option>`).join('') || '<option value="">— No hay contratos en efectivo —</option>';
   if (prev && lk.some(k => k.id === prev)) sel.value = prev; else importeInd();
 }
-function importeInd() { const k = contrato($('indContrato').value); $('indImporte').value = k ? totalMes(k, Number($('indMes').value), Number($('indAnio').value)) : ''; }
+function importeInd() { const k = contrato($('indContrato').value); $('indImporte').value = k ? totalMes(k, Number($('indMes').value), Number($('indAnio').value)) : ''; avisoInd(); }
+function avisoInd() {
+  const k = contrato($('indContrato').value), mes = Number($('indMes').value), anio = Number($('indAnio').value), j = k && (k.justif || {})[claveJ(mes, anio)], ap = k && justificanteAparte(k, mes, anio);
+  const t = ap ? `Este mes ya se entregó el ${fmtF(ap.fecha)} (${ap.txt}). Si lo imprime de nuevo, será un duplicado.` : j ? `Este mes ya salió en la impresión de justificantes del mes (${fmtF(j.fecha)}).` : '';
+  $('indAviso').innerHTML = t; $('indAviso').classList.toggle('oculto', !t);
+}
 
 
 /* ---------------- CAJA (cobros en efectivo, pagos, retiradas y arqueo diario) ---------------- */
@@ -2793,17 +2819,20 @@ function arrancar(cid, yaCargado) {
   $('recMes').onchange = fechaRec; $('recAnio').onchange = fechaRec;
   $('indContrato').onchange = importeInd; $('indMes').onchange = importeInd; $('indAnio').onchange = importeInd;
   $('btnImprimirRec').onclick = () => {
-    const mes = Number($('recMes').value), anio = Number($('recAnio').value), fecha = $('recFecha').value, l = contratosRecibo(mes, anio);
-    if (!l.length) return alert('No hay contratos en efectivo en ese mes.'); if (!fecha) return alert('Indique la fecha del justificante.');
+    const mes = Number($('recMes').value), anio = Number($('recAnio').value), fecha = $('recFecha').value, l = recibosAImprimir(mes, anio);
+    if (!l.length) return alert('No hay justificantes que imprimir en ese mes (o ya se entregaron aparte).'); if (!fecha) return alert('Indique la fecha del justificante.');
     const op = { firma: $('recFirma').checked, corte: $('recCorte').checked };
     imprimirHTML(l.map(k => htmlHojaRecibo(datosRecibo(k, null, mes, anio), mes, anio, fecha, op)).join(''));
+    l.forEach(k => anotarJustificante(k, mes, anio, fecha, totalMes(k, mes, anio), 'mes')); cambios();
   };
   $('btnImprimirInd').onclick = () => {
     const k = contrato($('indContrato').value); if (!k) return alert('Seleccione un contrato.');
     const imp = num($('indImporte').value), anio = Number($('indAnio').value), fecha = $('indFecha').value;
     if (!(imp > 0)) return alert('Indique un importe válido.'); if (!fecha || !(anio > 2000)) return alert('Revise el año y la fecha del justificante.');
     imprimirHTML(htmlHojaRecibo(datosRecibo(k, r2(imp)), Number($('indMes').value), anio, fecha, { firma: $('indFirma').checked, corte: $('recCorte').checked }));
+    anotarJustificante(k, Number($('indMes').value), anio, fecha, imp, 'individual'); cambios(); avisoInd(); refrescarRecibos();
   };
+  $('recYaEmitidos').onchange = refrescarRecibos;
 
   // SEPA
   $('sepMes').insertAdjacentHTML('afterbegin', '<option value="">Todos los pendientes</option>');

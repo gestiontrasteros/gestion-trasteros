@@ -422,6 +422,7 @@
     <div class="fila" style="margin-top:12px">
       <div class="aj"><label class="check"><input type="checkbox" id="recFirma" checked> Incluir firma</label></div>
       <div class="aj"><label class="check"><input type="checkbox" id="recCorte"> Línea de corte</label></div>
+      <div class="aj"><label class="check" title="Para reimprimir también los que ya se entregaron con un justificante individual o un pago adelantado"><input type="checkbox" id="recYaEmitidos"> Incluir los ya entregados aparte</label></div>
       <div></div>
       <div class="aj"><button class="btn" id="btnImprimirRec">Imprimir justificantes</button></div>
     </div>
@@ -442,7 +443,8 @@
       <div class="aj"><label class="check"><input type="checkbox" id="indFirma" checked> Incluir firma</label></div>
       <div class="aj"><button class="btn" id="btnImprimirInd">Imprimir justificante</button></div>
     </div>
-    <p class="nota">Para pagos fuera de fecha, atrasos, adelantos o duplicados. El importe se toma del contrato y puede cambiarse solo para este justificante.</p>
+    <div id="indAviso" class="aviso oculto" style="margin-top:10px"></div>
+    <p class="nota">Para pagos fuera de fecha, atrasos, adelantos o duplicados. El importe se toma del contrato y puede cambiarse solo para este justificante. Queda anotado y ese mes <b>no vuelve a salir</b> en los justificantes del mes.</p>
   </div>
 </section>
 
