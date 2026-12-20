@@ -46,6 +46,8 @@
   th, td { text-align: left; padding: 6px 7px; border-bottom: 1px solid #e5e9ef; vertical-align: top; }
   th { background: #f5f7fa; color: #4a5568; font-size: 11px; text-transform: uppercase; position: sticky; top: 52px; }
   #tablaArqueo th { position: static; }
+  .pestFac .btn { font-size: 14px; padding: 8px 16px; }
+  .pestFac .btn.activa { background: #1f3a5f; color: #fff; border-color: #1f3a5f; }
   #tablaFacturas th.ordenable { cursor: pointer; user-select: none; white-space: nowrap; }
   #tablaFacturas th.ordenable:hover, #tablaFacturas th.activo { color: #1f3a5f; }
   #tablaFacturas th .flecha { font-size: 10px; color: #9aa5b4; margin-left: 2px; } #tablaFacturas th.activo .flecha { color: #1f3a5f; }
@@ -309,23 +311,8 @@
 
 <!-- ============ FACTURACIÓN ============ -->
 <section id="tab-facturacion" class="oculto">
-  <div class="subnav"><span>Ir a:</span><button class="btn sec peq" data-ir2="bloqueAdelanto">Facturar por adelantado</button><button class="btn sec peq" data-ir2="tab-facturas">Facturas y cobros</button><button class="btn sec peq" data-ir2="bloqueGenerar">Generar facturas del mes (día 1)</button></div>
-  <div class="panel ancla" id="bloqueAdelanto">
-    <h2>Facturar por adelantado</h2>
-    <p class="nota" style="margin-top:0">Para el cliente que paga ahora uno o varios meses. Se emite una factura por mes, se marcan como cobradas y, en efectivo, entran en la caja. Esos meses <b>ya no saldrán</b> en la facturación del día 1.</p>
-    <div class="fila">
-      <div style="flex:3"><label>Cliente (escriba nombre o trastero y elíjalo)</label><input id="adCli" list="adCliDL" autocomplete="off" placeholder="Ej.: Madueño, B55…"><datalist id="adCliDL"></datalist></div>
-      <div><label>Meses que paga</label><select id="adN"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select></div>
-      <div><label>Desde</label><select id="adMes"></select></div>
-      <div style="max-width:100px"><label>Año</label><input id="adAnio" type="number"></div>
-      <div><label>Fecha</label><input id="adFecha" type="date"></div>
-      <div class="aj" style="padding-bottom:8px"><label style="margin:0"><input type="checkbox" id="adCobrar" checked> Cobrado</label></div>
-    </div>
-    <div id="adPrevia" class="nota"></div>
-    <div class="fila" style="margin-top:8px"><div></div><div class="aj"><button class="btn ok" id="btnAdelanto" disabled>Facturar y marcar como cobradas</button></div></div>
-    <div id="msgAd" class="msg"></div>
-  </div>
-<div id="tab-facturas" class="ancla">
+  <div class="subnav pestFac"><button class="btn sec peq activa" data-sub="tab-facturas">Facturas y cobros</button><button class="btn sec peq" data-sub="bloqueAdelanto">Facturar por adelantado</button><button class="btn sec peq" data-sub="bloqueGenerar">Generar facturas del mes (día 1)</button></div>
+<div id="tab-facturas" class="ancla subfac">
   <div class="panel">
     <h2>Facturas y cobros</h2>
     <div class="fila">
@@ -350,7 +337,22 @@
     <div class="tabla-cont" style="margin-top:8px"><table id="tablaFacturas"></table></div>
   </div>
 </div>
-  <div class="panel ancla" id="bloqueGenerar">
+  <div class="panel ancla subfac oculto" id="bloqueAdelanto">
+    <h2>Facturar por adelantado</h2>
+    <p class="nota" style="margin-top:0">Para el cliente que paga ahora uno o varios meses. Se emite una factura por mes, se marcan como cobradas y, en efectivo, entran en la caja. Esos meses <b>ya no saldrán</b> en la facturación del día 1.</p>
+    <div class="fila">
+      <div style="flex:3"><label>Cliente (escriba nombre o trastero y elíjalo)</label><input id="adCli" list="adCliDL" autocomplete="off" placeholder="Ej.: Madueño, B55…"><datalist id="adCliDL"></datalist></div>
+      <div><label>Meses que paga</label><select id="adN"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select></div>
+      <div><label>Desde</label><select id="adMes"></select></div>
+      <div style="max-width:100px"><label>Año</label><input id="adAnio" type="number"></div>
+      <div><label>Fecha</label><input id="adFecha" type="date"></div>
+      <div class="aj" style="padding-bottom:8px"><label style="margin:0"><input type="checkbox" id="adCobrar" checked> Cobrado</label></div>
+    </div>
+    <div id="adPrevia" class="nota"></div>
+    <div class="fila" style="margin-top:8px"><div></div><div class="aj"><button class="btn ok" id="btnAdelanto" disabled>Facturar y marcar como cobradas</button></div></div>
+    <div id="msgAd" class="msg"></div>
+  </div>
+  <div class="panel ancla subfac oculto" id="bloqueGenerar">
     <h2>Generar facturas del mes</h2>
     <div class="fila">
       <div><label>Mes</label><select id="genMes"></select></div>
@@ -1564,9 +1566,15 @@ function pintarAdelanto() {
   $('btnAdelanto').textContent = $('adCobrar').checked ? 'Facturar y marcar como cobradas' : 'Facturar (quedan pendientes)';
 }
 // Lleva al recuadro «Facturar por adelantado» (pestaña Facturación y cobros), con el contrato ya elegido si se indica
+// Facturación: muestra solo el apartado elegido (Facturas y cobros / Facturar por adelantado / Generar facturas del mes)
+function verSubFac(id) {
+  document.querySelectorAll('#tab-facturacion .subfac').forEach(b => b.classList.toggle('oculto', b.id !== id));
+  document.querySelectorAll('#tab-facturacion .pestFac [data-sub]').forEach(b => b.classList.toggle('activa', b.dataset.sub === id));
+  window.scrollTo(0, 0);
+}
 function irAdelanto(k) {
   document.querySelector('#menu button[data-tab="facturacion"]').click();
-  setTimeout(() => { $('adCli').value = k ? etqContratoAd(k) : ''; adUltimo = null; pintarAdelanto(); $('bloqueAdelanto').scrollIntoView({ behavior: 'smooth' }); $(k ? 'adN' : 'adCli').focus(); }, 60);
+  setTimeout(() => { $('adCli').value = k ? etqContratoAd(k) : ''; adUltimo = null; pintarAdelanto(); verSubFac('bloqueAdelanto'); $(k ? 'adN' : 'adCli').focus(); }, 60);
 }
 function emitirAdelantoPanel() {
   const kk = adContrato(); if (!kk) return mensaje('msgAd', 'Elija el cliente de la lista.', false);
@@ -2660,8 +2668,8 @@ function arrancar(cid, yaCargado) {
       $('facSerie').value = d.serie; $('facCentro').value = ''; $('facBuscar').value = '';
       if (d.ir === 'facMes') { $('facMes').value = d.mes; $('facAnio').value = d.anio; $('facCobro').value = ''; }
       else { $('facMes').value = ''; $('facAnio').value = ''; $('facCobro').value = 'pend'; }
-      irA('facturacion'); setTimeout(() => $('tab-facturas').scrollIntoView({ behavior: 'smooth' }), 50);
-    } else irA(d.ir);
+      irA('facturacion'); verSubFac('tab-facturas');
+    } else { irA(d.ir); if (d.ir === 'facturacion') verSubFac('bloqueGenerar'); }
   });
   $('menu').onclick = e => { const b = e.target.closest('button'); if (!b) return; pestana = b.dataset.tab;
     document.querySelectorAll('#menu button').forEach(x => x.classList.toggle('activo', x === b));
@@ -2747,7 +2755,7 @@ function arrancar(cid, yaCargado) {
   $('facQuitarFiltros').onclick = () => { ['facMes', 'facAnio', 'facSerie', 'facCentro', 'facCobro'].forEach(i => $(i).value = ''); refrescarFacturas(); };
   $('adPrevia').onclick = e => { const b = e.target.closest('[data-cobrarpend]'); if (!b) return;
     cobrar(datos.facturas.filter(f => f.contratoId === b.dataset.cobrarpend && !f.cobrada && !f.anulada && f.serie !== 'R')); };
-  document.querySelector('#tab-facturacion .subnav').onclick = e => { const b = e.target.closest('[data-ir2]'); if (b) $(b.dataset.ir2).scrollIntoView({ behavior: 'smooth' }); };
+  document.querySelector('#tab-facturacion .pestFac').onclick = e => { const b = e.target.closest('[data-sub]'); if (b) verSubFac(b.dataset.sub); };
   $('btnCajaImprimir').onclick = imprimirCaja;
   $('btnCajaApertura').onclick = formAperturaInicial; $('btnCajaApertura2').onclick = formAperturaInicial;
   $('tablaMovsCaja').onclick = e => { const b = e.target.closest('[data-a=borrarMov]'); if (!b) return; const m = cajaD().movs.find(x => x.id === b.dataset.id);

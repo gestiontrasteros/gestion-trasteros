@@ -531,9 +531,15 @@ function pintarAdelanto() {
   $('btnAdelanto').textContent = $('adCobrar').checked ? 'Facturar y marcar como cobradas' : 'Facturar (quedan pendientes)';
 }
 // Lleva al recuadro «Facturar por adelantado» (pestaña Facturación y cobros), con el contrato ya elegido si se indica
+// Facturación: muestra solo el apartado elegido (Facturas y cobros / Facturar por adelantado / Generar facturas del mes)
+function verSubFac(id) {
+  document.querySelectorAll('#tab-facturacion .subfac').forEach(b => b.classList.toggle('oculto', b.id !== id));
+  document.querySelectorAll('#tab-facturacion .pestFac [data-sub]').forEach(b => b.classList.toggle('activa', b.dataset.sub === id));
+  window.scrollTo(0, 0);
+}
 function irAdelanto(k) {
   document.querySelector('#menu button[data-tab="facturacion"]').click();
-  setTimeout(() => { $('adCli').value = k ? etqContratoAd(k) : ''; adUltimo = null; pintarAdelanto(); $('bloqueAdelanto').scrollIntoView({ behavior: 'smooth' }); $(k ? 'adN' : 'adCli').focus(); }, 60);
+  setTimeout(() => { $('adCli').value = k ? etqContratoAd(k) : ''; adUltimo = null; pintarAdelanto(); verSubFac('bloqueAdelanto'); $(k ? 'adN' : 'adCli').focus(); }, 60);
 }
 function emitirAdelantoPanel() {
   const kk = adContrato(); if (!kk) return mensaje('msgAd', 'Elija el cliente de la lista.', false);
@@ -1627,8 +1633,8 @@ function arrancar(cid, yaCargado) {
       $('facSerie').value = d.serie; $('facCentro').value = ''; $('facBuscar').value = '';
       if (d.ir === 'facMes') { $('facMes').value = d.mes; $('facAnio').value = d.anio; $('facCobro').value = ''; }
       else { $('facMes').value = ''; $('facAnio').value = ''; $('facCobro').value = 'pend'; }
-      irA('facturacion'); setTimeout(() => $('tab-facturas').scrollIntoView({ behavior: 'smooth' }), 50);
-    } else irA(d.ir);
+      irA('facturacion'); verSubFac('tab-facturas');
+    } else { irA(d.ir); if (d.ir === 'facturacion') verSubFac('bloqueGenerar'); }
   });
   $('menu').onclick = e => { const b = e.target.closest('button'); if (!b) return; pestana = b.dataset.tab;
     document.querySelectorAll('#menu button').forEach(x => x.classList.toggle('activo', x === b));
@@ -1714,7 +1720,7 @@ function arrancar(cid, yaCargado) {
   $('facQuitarFiltros').onclick = () => { ['facMes', 'facAnio', 'facSerie', 'facCentro', 'facCobro'].forEach(i => $(i).value = ''); refrescarFacturas(); };
   $('adPrevia').onclick = e => { const b = e.target.closest('[data-cobrarpend]'); if (!b) return;
     cobrar(datos.facturas.filter(f => f.contratoId === b.dataset.cobrarpend && !f.cobrada && !f.anulada && f.serie !== 'R')); };
-  document.querySelector('#tab-facturacion .subnav').onclick = e => { const b = e.target.closest('[data-ir2]'); if (b) $(b.dataset.ir2).scrollIntoView({ behavior: 'smooth' }); };
+  document.querySelector('#tab-facturacion .pestFac').onclick = e => { const b = e.target.closest('[data-sub]'); if (b) verSubFac(b.dataset.sub); };
   $('btnCajaImprimir').onclick = imprimirCaja;
   $('btnCajaApertura').onclick = formAperturaInicial; $('btnCajaApertura2').onclick = formAperturaInicial;
   $('tablaMovsCaja').onclick = e => { const b = e.target.closest('[data-a=borrarMov]'); if (!b) return; const m = cajaD().movs.find(x => x.id === b.dataset.id);
