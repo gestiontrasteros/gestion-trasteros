@@ -1152,6 +1152,7 @@ async function copiaAutomatica(permiso) {
 /* ---------------- REFRESCO GENERAL ---------------- */
 let pestana = 'inicio';
 function refrescarTodo() {
+  if (typeof vistaRapidaAbierta === 'function' && vistaRapidaAbierta()) pintarVistaRapida();
   ({ inicio: refrescarInicio, caja: refrescarCaja, recibos: refrescarRecibos, clientes: refrescarClientes, trasteros: refrescarTrasteros, espera: refrescarEspera, whatsapp: refrescarWA, contratos: refrescarContratos, facturacion: () => { refrescarGeneracion(); refrescarFacturas(); }, sepa: refrescarSepa, informes: () => {}, ajustes: pintarAjustes }[pestana] || (() => {}))();
 }
 function pintarTextos() { const m = tieneModelo(CENTRO) || CENTRO === 'SOLOMOTOS'; $('bloqueTextoContrato').classList.toggle('oculto', m); $('notaModelo').classList.toggle('oculto', !m); [['txtContrato', 'contrato'], ['txtAsuntoC', 'asuntoContrato'], ['txtTextoC', 'textoContrato'], ['txtAsuntoF', 'asuntoFactura'], ['txtTextoF', 'textoFactura']].forEach(([i, k]) => $(i).value = texto(k)); }
@@ -1503,6 +1504,7 @@ async function iniciar() {
 }
 let arrancado = false;
 async function cambiarCentro() {
+  cerrarVistaRapida();
   if (nubeActiva()) { if (!(await esperarGuardado())) return; if (canal) { sb.removeChannel(canal); canal = null; } snap = null; nError = null; }
   waEnviados = {}; waEnCurso = false; waLista = []; if ($('waClienteDL')) { $('waClienteDL').innerHTML = ''; $('waCliente').value = ''; }
   document.querySelectorAll('.capa').forEach(c => c.remove()); // cierra cualquier ficha o formulario abierto
@@ -1515,6 +1517,7 @@ function arrancar(cid, yaCargado) {
   $('centroActual').textContent = centroNom(cid) + (datos.empresa.nombre ? ' · ' + datos.empresa.nombre : '');
   // Cambiar de centro SIN recargar la página (recargar fallaba en el Mac al abrir el programa desde la carpeta Descargas)
   $('btnCambiarCentro').onclick = cambiarCentro;
+  $('btnVistaRapida').onclick = () => abrirVistaRapida();
   document.title = 'Gestión Trasteros · ' + centroNom(cid);
   const pl = hayPlazas();
   document.querySelector('#menu button[data-tab="trasteros"]').textContent = pl ? 'Trasteros y plazas' : 'Trasteros';
@@ -1756,5 +1759,6 @@ function arrancar(cid, yaCargado) {
   ['cliBuscar', 'facBuscar'].forEach(i => { if ($(i)) $(i).value = ''; });
   document.querySelector('#menu button[data-tab="inicio"]').click(); // empieza siempre en Inicio (también hace refrescarTodo)
   cargarCarpeta().then(estadoCarpeta);
+  if (esMovil()) abrirVistaRapida('libres'); // en el móvil se abre la consulta rápida
 }
 document.addEventListener('DOMContentLoaded', iniciar);

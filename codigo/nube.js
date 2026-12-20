@@ -175,6 +175,7 @@ function estadoNube(e, txt) {
   if (!el) { el = document.createElement('div'); el.id = 'estadoNube'; el.style.cssText = 'font-size:12px;white-space:nowrap;margin-top:2px'; const ca = $('centroActual'); if (!ca) return; ca.after(el); }
   const est = { ok: ['#a8e6b8', '● Guardado en la nube'], guardando: ['#ffe08a', '● Guardando…'], error: ['#ffb4a8', '⚠ Sin conexión: se reintentará solo'] }[e] || ['#cfdcef', ''];
   el.style.color = est[0]; el.textContent = est[1] + (txt ? ' · ' + txt : '') + (yo ? '  ·  ' + yo.email : '');
+  const vs = document.querySelector('#vistaRapida .vrSub'); if (vs) vs.textContent = el.textContent;
 }
 window.addEventListener('beforeunload', e => { if (nubeActiva() && (nGuardando || nPendiente || nError)) { e.preventDefault(); e.returnValue = ''; } });
 
