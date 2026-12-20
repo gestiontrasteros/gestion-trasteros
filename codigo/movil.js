@@ -32,6 +32,12 @@ const VR_CSS = `
 #vistaRapida .etqv{display:inline-block;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:bold}
 #vistaRapida .etqv.ok{background:#dcfce7;color:#166534}#vistaRapida .etqv.no{background:#fee2e2;color:#991b1b}#vistaRapida .etqv.av{background:#fef3c7;color:#92400e}
 #btnVistaRapida{margin-left:6px}
+#vistaRapida .vrPlano{padding:8px}
+#vistaRapida .vrPlano svg.plano{width:100%!important;max-width:none!important;height:auto;display:block}
+#vistaRapida .vrPlano .plano-ley{font-size:12px;display:flex;gap:10px;flex-wrap:wrap;margin:0 2px 6px}
+#vistaRapida .vrPlano polygon{cursor:pointer}
+#vistaRapida .vrPlano polygon.vrSel{stroke:#e8a33d;stroke-width:6}
+#vistaRapida .vrNota{font-size:12px;color:#4a5568;margin:-2px 2px 8px}
 html.vrAbierta header, html.vrAbierta main, html.vrAbierta #avisoCopia{display:none!important}
 html.vrAbierta, html.vrAbierta body{overflow:hidden;height:100%}
 @media (min-width:761px){#vistaRapida .vrCuerpo{max-width:720px;margin:0 auto;width:100%}}
@@ -72,6 +78,9 @@ function pintarVistaRapida() {
   if (vrPestana === 'libres') {
     const proximos = D.terminan;
     h = `<div class="vrRes"><div><b>${D.libres.length}</b>libres de ${total}</div><div><b>${total - D.libres.length}</b>alquilados (${total ? Math.round((total - D.libres.length) * 100 / total) : 0} %)</div></div>`;
+    const pl = typeof htmlPlano === 'function' ? htmlPlano(CENTRO) : '';
+    if (pl) h += `<div class="vrTar vrPlano" id="vrPlano">${pl}</div><div class="vrNota">Toque un trastero del plano para ver sus datos.</div><div id="vrPlanoInfo"></div>`;
+    h += '<div class="vrGrupo">Trasteros libres</div>';
     h += D.libres.length ? D.libres.map(({ t }) => `<div class="vrTar"><div class="l1"><b>${vrUnidad(t.num)}</b><span class="imp">${t.tarifa !== '' ? euros(r2(t.tarifa * (1 + datos.iva / 100))) : '—'}</span></div>
       <div class="l2">${t.m2 ? esc(t.m2) + ' m²' : ''}${t.tarifa !== '' ? ' · ' + euros(t.tarifa) + ' sin IVA' : ''}${t.obs ? ' · ' + esc(t.obs) : ''}</div></div>`).join('') : '<div class="vrVacio">No hay ningún trastero libre ahora mismo.</div>';
     if (proximos.length) h += '<div class="vrGrupo">Con baja comunicada: se liberan pronto</div>' + proximos.map(k => vrTarjetaContrato(k, `<span class="etqv av">libre el ${fmtF(sumarDia(k.fin))}</span>`)).join('');
@@ -103,7 +112,20 @@ function pintarVistaRapida() {
     }
   }
   const cu = v.querySelector('.vrCuerpo'), pos = cu.scrollTop; cu.innerHTML = h; cu.scrollTop = pos;
+  const pv = $('vrPlano'); if (pv) pv.onclick = e => { const p = e.target.closest('polygon'); if (!p || !p.dataset.n) return;
+    pv.querySelectorAll('.vrSel').forEach(x => x.classList.remove('vrSel')); p.classList.add('vrSel'); vrInfoTrastero(p.dataset.n); };
   const bus = $('vrBus'); if (bus) { bus.oninput = () => { vrTexto = bus.value; const p = bus.selectionStart; pintarVistaRapida(); const b2 = $('vrBus'); b2.focus(); try { b2.setSelectionRange(p, p); } catch (e) {} }; }
+}
+function vrInfoTrastero(n) {
+  const box = $('vrPlanoInfo'); if (!box) return;
+  const t = unidad(CENTRO, n) || { num: n }, k = contratoDeTrastero(CENTRO, n);
+  if (!k) { box.innerHTML = `<div class="vrTar"><div class="l1"><b>${vrUnidad(n)}</b><span class="etqv ok">libre</span></div>
+      <div class="l2">${t.m2 ? esc(t.m2) + ' m² · ' : ''}${t.tarifa !== '' && t.tarifa != null ? euros(r2(t.tarifa * (1 + datos.iva / 100))) + '/mes con IVA (' + euros(t.tarifa) + ' sin IVA)' : 'sin tarifa'}${t.obs ? ' · ' + esc(t.obs) : ''}</div></div>`; }
+  else { const cl = cliente(k.clienteId) || {}, deu = vrPendientes().filter(f => f.clienteId === k.clienteId).reduce((s, f) => s + f.total, 0);
+    box.innerHTML = `<div class="vrTar"><div class="l1"><b>${vrUnidad(n)}</b>${deu ? `<span class="etqv no">debe ${euros(deu)}</span>` : '<span class="etqv ok">al corriente</span>'}</div>
+      <div class="l2"><b>${esc(cl.nombre || '—')}</b></div><div class="l2">${FORMAS[k.forma] ? FORMAS[k.forma].corto : ''} · ${euros(importes(k.forma, k.tarifa).total)}/mes · desde ${fmtF(k.inicio)}${k.fin ? ' · <span class="etqv av">baja el ' + fmtF(k.fin) + '</span>' : ''}</div>
+      ${cl.clave ? `<div class="l2">Clave de acceso: <b>${esc(cl.clave)}</b></div>` : ''}${vrEnlaces(cl)}</div>`; }
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 const sumarDia = s => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + 1); return isoDe(d); };
 function abrirVistaRapida(pest) {
