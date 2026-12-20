@@ -200,6 +200,38 @@ function fichaCliente(id) {
   m.f.querySelector('[data-r="cancelar"]').remove();
   m.f.querySelector('[data-r="editar"]').onclick = () => { m.cerrar(); formCliente(c); };
 }
+/* ---------------- CLIENTES DUPLICADOS (mismo DNI/NIF) ---------------- */
+const nifNorm = x => String(x || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+const numCod = c => parseInt(String(c.codigo || '').replace(/\D/g, ''), 10) || 0;
+function gruposDuplicados() {
+  const g = {}; datos.clientes.forEach(c => { const k = nifNorm(c.nif); if (k.length >= 5) (g[k] = g[k] || []).push(c); });
+  return Object.values(g).filter(a => a.length > 1).map(a => a.sort((x, y) => numCod(x) - numCod(y)));
+}
+function unirClientes(keep, dup) {
+  ['nombre', 'nif', 'dir', 'cp', 'pob', 'prov', 'tel', 'tel2', 'email', 'iban', 'bic', 'clave', 'alta'].forEach(f => { if (!keep[f] && dup[f]) keep[f] = dup[f]; });
+  if (dup.obs && dup.obs !== keep.obs) keep.obs = (keep.obs ? keep.obs + '\n' : '') + dup.obs;
+  datos.contratos.forEach(k => { if (k.clienteId === dup.id) k.clienteId = keep.id; });
+  datos.facturas.forEach(f => { if (f.clienteId === dup.id) f.clienteId = keep.id; });
+  (datos.espera || []).forEach(x => { if (x.clienteId === dup.id) x.clienteId = keep.id; });
+  try { (waDatos().envios || []).forEach(x => { if (x.clienteId === dup.id) x.clienteId = keep.id; }); } catch (e) { }
+  datos.clientes = datos.clientes.filter(c => c !== dup);
+}
+function revisarDuplicados() {
+  const gs = gruposDuplicados();
+  const fila = c => { const ks = datos.contratos.filter(k => k.clienteId === c.id); return `<tr><td>${esc(c.codigo)}</td><td><b>${esc(c.nombre)}</b></td><td>${esc(c.nif)}</td><td>${esc(c.tel || '')}</td><td>${ks.map(k => etqU(k.centro, k.trastero) + (k.fin ? ' (baja)' : '')).join(', ') || '—'}</td><td class="num">${datos.facturas.filter(f => f.clienteId === c.id).length}</td></tr>`; };
+  const html = gs.length ? `<div class="nota" style="margin-top:0">Clientes con el <b>mismo DNI/NIF</b>. Al unirlos, se queda la ficha con el código más bajo; se le pasan los contratos, facturas y datos que le falten de la otra, y la otra se borra. Las facturas ya emitidas no cambian.</div>`
+    + gs.map((a, i) => `<table class="tabla" style="margin:10px 0 4px"><tr><th>Código</th><th>Cliente</th><th>NIF</th><th>Teléfono</th><th>Trasteros</th><th class="num">Facturas</th></tr>${a.map(fila).join('')}</table><div style="text-align:right"><button class="btn peq" data-unir="${i}">Unir en ${esc(a[0].codigo)}</button></div>`).join('')
+    + (gs.length > 1 ? `<div style="text-align:right;margin-top:12px"><button class="btn" data-unir="todos">Unir todos (${gs.length})</button></div>` : '')
+    : '<div class="nota" style="margin-top:0">No hay clientes repetidos con el mismo DNI/NIF en este centro. 👍</div>';
+  formulario('Clientes duplicados', [{ tipo: 'html', html: `<div id="dupLista">${html}</div>`, col: 6 }], {}, () => true, { textoGuardar: 'Cerrar' });
+  const lista = document.getElementById('dupLista');
+  lista.onclick = e => { const b = e.target.closest('[data-unir]'); if (!b) return;
+    const sel = b.dataset.unir === 'todos' ? gs : [gs[Number(b.dataset.unir)]];
+    const txt = sel.map(a => `${a[0].nombre}: ${a.map(c => c.codigo).join(' + ')} → ${a[0].codigo}`).join('\n');
+    if (!confirmar(`¿Unir estos clientes?\n\n${txt}\n\nLa ficha que se borra pasa todos sus contratos y facturas a la que se queda.`)) return;
+    sel.forEach(a => a.slice(1).forEach(d => unirClientes(a[0], d)));
+    cambios(); const m = lista.closest('.capa'); if (m) m.remove(); if (typeof avisoFlotante === 'function') avisoFlotante(`Unidos ${sel.length} cliente(s) duplicado(s).`); revisarDuplicados(); };
+}
 function refrescarClientes() {
   const q = $('cliBuscar').value.trim().toLowerCase(), fil = $('cliFiltro').value;
   let l = datos.clientes.map(c => ({ c, act: contratosDe(c.id).filter(k => vigenteOFuturo(k)) }));
@@ -1565,6 +1597,7 @@ function arrancar(cid, yaCargado) {
   $('tablaClientes').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; const c = cliente(b.dataset.id);
     if (b.dataset.a === 'ficha') fichaCliente(c.id); else if (b.dataset.a === 'editar') formCliente(c); else if (b.dataset.a === 'contrato') formContrato(null, { clienteId: c.id });
     else if (b.dataset.a === 'borrar' && confirmar(`¿Borrar el cliente ${c.nombre}? (no tiene contratos)`)) { datos.clientes = datos.clientes.filter(x => x !== c); cambios(); } };
+  $('btnDupClientes').onclick = revisarDuplicados;
   $('btnCsvClientes').onclick = () => csv([['Código', 'Nombre', 'NIF', 'Dirección', 'CP', 'Población', 'Provincia', 'Teléfono', 'Teléfono 2', 'Email', 'IBAN', 'Observaciones'], ...datos.clientes.map(c => [c.codigo, c.nombre, c.nif, c.dir, c.cp, c.pob, c.prov, c.tel, c.tel2, c.email, c.iban, c.obs])], `Clientes ${hoyISO()}.csv`);
 
   // Trasteros
