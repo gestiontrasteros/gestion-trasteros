@@ -282,3 +282,66 @@ document.addEventListener('DOMContentLoaded', () => {
   b.classList.remove('oculto');
   b.onclick = () => { if (!carpeta) return mensaje('msgCarpeta', 'Primero elija la carpeta de copias.', false); copiaSemanal(pedirPermisoCarpeta(), true); };
 });
+
+
+/* ---------------- CORREO DESDE LA NUBE (función «enviar-correo» + Brevo) ---------------- */
+const correoCfg = () => Object.assign({ modo: 'mail', remitente: '', nombre: '', responder: '' }, datos.correo || {});
+const correoNube = () => nubeActiva() && correoCfg().modo === 'nube';
+function aB64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+async function enviarUnoNube(it, fichero) {
+  const c = correoCfg(), body = { centro: CENTRO, para: String(it.para || '').trim(), asunto: it.asunto, texto: it.texto,
+    remitente: c.remitente.trim(), nombre: c.nombre || datos.empresa.nombre || centroNom(CENTRO), responder: (c.responder || '').trim(), fichero };
+  if (it.bytes || it.doc) body.pdf = aB64(it.bytes ? new Uint8Array(it.bytes) : new Uint8Array(it.doc.output('arraybuffer')));
+  const { data, error } = await sb.functions.invoke('enviar-correo', { body });
+  if (error) { let m = error.message; try { const j = await error.context.json(); m = j.error || m; } catch (e) { } throw new Error(m); }
+  if (!data || !data.ok) throw new Error((data && data.error) || 'sin respuesta del servidor');
+  return data;
+}
+// Devuelve la lista de posiciones de los correos enviados bien (o null si no se pudo empezar)
+async function enviarLoteNube(items, idMsg) {
+  const c = correoCfg();
+  if (!emailValido(c.remitente)) { alert('Falta el correo remitente de este centro en Ajustes → Envío de correos.'); return null; }
+  const ok = [], fallos = []; let hechos = 0, sig = 0;
+  mensaje(idMsg, `Enviando ${items.length} correo(s)…`);
+  const trabajador = async () => { while (sig < items.length) { const i = sig++, it = items[i];
+    try { await enviarUnoNube(it, nombreArchivo(it.nombre + '.pdf')); ok.push(i); } catch (e) { fallos.push(`${it.para}: ${e.message}`); }
+    hechos++; mensaje(idMsg, `Enviando correos… ${hechos} de ${items.length}`); } };
+  await Promise.all([trabajador(), trabajador(), trabajador()]);
+  ok.sort((a, b) => a - b);
+  mensaje(idMsg, `${ok.length} correo(s) enviado(s)${fallos.length ? ` · ${fallos.length} con error` : ''}.`, !fallos.length);
+  if (fallos.length) setTimeout(() => alert('No se pudieron enviar estos correos:\n\n' + fallos.join('\n')), 100);
+  return ok;
+}
+function pintarCorreo() {
+  const pn = $('panelEnvioCorreo'); if (!pn) return;
+  pn.classList.toggle('oculto', !nubeActiva());
+  const c = correoCfg();
+  $('corModo').value = c.modo; $('corRemitente').value = c.remitente; $('corNombre').value = c.nombre; $('corResponder').value = c.responder;
+  if ($('notaAsistente')) $('notaAsistente').classList.toggle('oculto', nubeActiva() && c.modo === 'nube');
+  if (nubeActiva()) historialCorreo();
+}
+async function historialCorreo() {
+  const h = $('corHistorial'); if (!h || !sb) return;
+  let data, error; try { ({ data, error } = await sb.from('envios').select('fecha,para,asunto,estado,error,usuario').eq('centro', CENTRO).order('fecha', { ascending: false }).limit(30)); } catch (e) { error = e; }
+  if (error) { h.textContent = 'No se pudo leer el registro de envíos.'; return; }
+  h.innerHTML = data.length ? '<table class="tabla"><tr><th>Fecha</th><th>Para</th><th>Asunto</th><th>Estado</th></tr>' + data.map(e =>
+    `<tr><td>${new Date(e.fecha).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</td><td>${esc(e.para)}</td><td>${esc(e.asunto || '')}</td><td>${e.estado === 'enviado' ? 'Enviado' : '<b style="color:#b42318">Error</b>: ' + esc(e.error || '')}</td></tr>`).join('') + '</table>' : 'Todavía no se ha enviado ningún correo desde la nube.';
+}
+document.addEventListener('DOMContentLoaded', () => {
+  if (!$('btnCorGuardar')) return;
+  const leer = () => ({ modo: $('corModo').value, remitente: $('corRemitente').value.trim(), nombre: $('corNombre').value.trim(), responder: $('corResponder').value.trim() });
+  $('btnCorGuardar').onclick = () => { const c = leer();
+    if (c.modo === 'nube' && !emailValido(c.remitente)) return mensaje('msgCorreo', 'Escriba un correo remitente válido.', false);
+    if (c.responder && !emailValido(c.responder)) return mensaje('msgCorreo', 'El correo para las respuestas no es válido.', false);
+    datos.correo = c; guardarLocal(); pintarCorreo(); mensaje('msgCorreo', 'Guardado.'); };
+  $('btnCorPrueba').onclick = async () => {
+    const c = leer(); if (!emailValido(c.remitente)) return mensaje('msgCorreo', 'Escriba primero el correo remitente.', false);
+    const para = prompt('¿A qué dirección envío el correo de prueba?', yo && yo.email || ''); if (!para) return;
+    if (!emailValido(para)) return mensaje('msgCorreo', 'Esa dirección no es válida.', false);
+    const ant = datos.correo; datos.correo = c; mensaje('msgCorreo', 'Enviando correo de prueba…');
+    try { await enviarUnoNube({ para, asunto: 'Prueba de envío - ' + centroNom(CENTRO), texto: 'Este es un correo de prueba enviado desde Gestión Trasteros.\n\nSi lo recibe, el envío desde la nube funciona correctamente.' }, null);
+      mensaje('msgCorreo', 'Correo de prueba enviado a ' + esc(para) + '. Compruebe que ha llegado (mire también en spam).'); }
+    catch (e) { mensaje('msgCorreo', 'No se pudo enviar: ' + esc(e.message), false); }
+    finally { datos.correo = ant; historialCorreo(); }
+  };
+});

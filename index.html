@@ -521,9 +521,26 @@
     <div class="fila" style="margin-top:10px"><div></div><div class="aj"><button class="btn" id="btnGuardarEmpresa">Guardar datos de la empresa</button></div></div>
     <div id="msgEmpresa" class="msg"></div>
   </div>
+  <div class="panel oculto" id="panelEnvioCorreo">
+    <h2>Envío de correos</h2>
+    <p class="nota" style="margin-top:0">Con «Desde la nube» los contratos y facturas se envían directamente desde internet (servicio Brevo), desde cualquier ordenador o móvil, sin Mail ni Asistente de correo. El remitente debe estar dado de alta y verificado en Brevo.</p>
+    <div class="fila">
+      <div><label>Forma de envío</label><select id="corModo"><option value="nube">Desde la nube (recomendado)</option><option value="mail">Con Mail del Mac (Asistente de correo)</option></select></div>
+      <div><label>Correo remitente</label><input id="corRemitente" placeholder="facturas@sudominio.es"></div>
+    </div>
+    <div class="fila" style="margin-top:8px">
+      <div><label>Nombre que verá el cliente</label><input id="corNombre" placeholder="Nombre del centro o de la empresa"></div>
+      <div><label>Las respuestas de los clientes van a (opcional)</label><input id="corResponder" placeholder="si se deja vacío, al correo remitente"></div>
+    </div>
+    <div class="fila" style="margin-top:10px"><div></div>
+      <div class="aj"><button class="btn sec" id="btnCorPrueba">Enviar correo de prueba</button></div>
+      <div class="aj"><button class="btn" id="btnCorGuardar">Guardar</button></div></div>
+    <div id="msgCorreo" class="msg"></div>
+    <details style="margin-top:10px"><summary>Últimos envíos</summary><div id="corHistorial" class="nota">—</div></details>
+  </div>
   <div class="panel">
     <h2>Correo electrónico: contrato y textos de los emails</h2>
-    <p class="nota" style="margin-top:0">Para enviar correos automáticamente hay que instalar <b>una vez</b> el «Asistente de correo» (carpeta «Asistente de correo» del paquete: doble clic en <b>Instalar asistente de correo.command</b>). Los correos se envían con la aplicación Mail del Mac, desde la cuenta configurada en ella.</p>
+    <p class="nota" id="notaAsistente" style="margin-top:0">Si envía con Mail del Mac, hay que instalar <b>una vez</b> el «Asistente de correo» (carpeta «Asistente de correo» del paquete: doble clic en <b>Instalar asistente de correo.command</b>). Los correos se envían con la aplicación Mail del Mac, desde la cuenta configurada en ella.</p>
     <p class="nota">En los textos puede usar: {CLIENTE} {CLIENTE_NIF} {CLIENTE_DIRECCION} {CLIENTE_TELEFONO} {CLIENTE_EMAIL} {EMPRESA} {EMPRESA_NIF} {EMPRESA_DIRECCION} {EMPRESA_POBLACION} {UNIDAD} {UNIDAD_MAY} {NUMERO} {CENTRO} {SUPERFICIE} {FECHA_INICIO} {FECHA_FIRMA} {TOTAL_MES} {TARIFA} {FORMA_PAGO} {CONTRATO} {CLAVE_ACCESO} · en las facturas: {FACTURA} {PERIODO} {TOTAL} {FECHA}.</p>
     <div id="notaModelo" class="aviso oculto">Este centro usa <b>su propio modelo de contrato en PDF</b> (el de Trastertool): la aplicación rellena las páginas con los datos del cliente y del contrato y añade las condiciones generales tal cual. Pulse «Ver contrato de prueba» para comprobarlo.</div>
     <div id="bloqueTextoContrato"><label>Modelo de contrato de este centro (cada párrafo separado por una línea en blanco; la primera línea es el título)</label>
@@ -2163,7 +2180,7 @@ function refrescarTodo() {
   ({ inicio: refrescarInicio, caja: refrescarCaja, recibos: refrescarRecibos, clientes: refrescarClientes, trasteros: refrescarTrasteros, espera: refrescarEspera, whatsapp: refrescarWA, contratos: refrescarContratos, facturacion: () => { refrescarGeneracion(); refrescarFacturas(); }, sepa: refrescarSepa, informes: () => {}, ajustes: pintarAjustes }[pestana] || (() => {}))();
 }
 function pintarTextos() { const m = tieneModelo(CENTRO) || CENTRO === 'SOLOMOTOS'; $('bloqueTextoContrato').classList.toggle('oculto', m); $('notaModelo').classList.toggle('oculto', !m); [['txtContrato', 'contrato'], ['txtAsuntoC', 'asuntoContrato'], ['txtTextoC', 'textoContrato'], ['txtAsuntoF', 'asuntoFactura'], ['txtTextoF', 'textoFactura']].forEach(([i, k]) => $(i).value = texto(k)); }
-function pintarAjustes() { pintarTextos();
+function pintarAjustes() { pintarTextos(); if (typeof pintarCorreo === 'function') pintarCorreo();
   const e = datos.empresa;
   [['empNombre', 'nombre'], ['empNif', 'nif'], ['empDir', 'dir'], ['empCp', 'cp'], ['empPob', 'pob'], ['empProv', 'prov'], ['empTel', 'tel'], ['empEmail', 'email'], ['empIban', 'iban'], ['empBic', 'bic'], ['empSepaId', 'sepaId'], ['empPie', 'pie'], ['empRep', 'rep'], ['empRepDni', 'repDni'], ['empRepCargo', 'repCargo']].forEach(([i, k]) => $(i).value = e[k] || '');
   $('empIva').value = datos.iva; estadoCarpeta();
@@ -2279,6 +2296,7 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
 // items: [{para, asunto, texto, doc, nombre}]
 async function enviarLote(items, idMsg) {
   if (!items.length) return false;
+  if (typeof correoNube === 'function' && correoNube()) return enviarLoteNube(items, idMsg);
   const marca = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14), lote = [];
   for (const [i, it] of items.entries()) {
     const nombre = nombreArchivo(`${it.nombre} ${marca}${items.length > 1 ? '-' + (i + 1) : ''}.pdf`);
@@ -2298,7 +2316,7 @@ function enviarContrato(k, idMsg) {
   if (!datos.empresa.nombre) { alert('Complete primero los datos de la empresa en «Ajustes».'); return; }
   if (k.contratoEnviado && !confirmar(`Este contrato ya se envió el ${fmtF(k.contratoEnviado.fecha)} a ${k.contratoEnviado.email}. ¿Enviarlo otra vez?`)) return;
   const p = pedirPermisoCarpeta(), v = varsContrato(k);
-  contratoPDF(k).then(bytes => enviarLote([{ para: c.email, asunto: rellenar(texto('asuntoContrato'), v), texto: rellenar(texto('textoContrato'), v), bytes, nombre: `Contrato ${k.codigo} ${k.trastero}` }], idMsg)).then(() => {
+  contratoPDF(k).then(bytes => enviarLote([{ para: c.email, asunto: rellenar(texto('asuntoContrato'), v), texto: rellenar(texto('textoContrato'), v), bytes, nombre: `Contrato ${k.codigo} ${k.trastero}` }], idMsg)).then(r => { if (!r || (Array.isArray(r) && !r.length)) return;
     k.contratoEnviado = { fecha: hoyISO(), email: c.email }; guardarLocal(); copiaAutomatica(p); refrescarTodo(); }).catch(er => alert('No se pudo generar el contrato: ' + er.message));
 }
 function enviarFacturas(lista, idMsg) {
@@ -2312,7 +2330,7 @@ function enviarFacturas(lista, idMsg) {
   if (!confirmar(`Se van a enviar por email ${pend.length} factura(s) por ${euros(pend.reduce((s, f) => s + f.total, 0))}.${sin.length ? `\n\n${sin.length} cliente(s) no tienen email y no se les enviará: ${sin.slice(0, 8).map(f => f.cli.nombre).join(', ')}${sin.length > 8 ? '…' : ''}` : ''}\n\n¿Continuar?`)) return;
   const p = pedirPermisoCarpeta();
   Promise.all(pend.map(async f => { const v = varsFactura(f); return { para: (cliente(f.clienteId) || {}).email, asunto: rellenar(texto('asuntoFactura'), v), texto: rellenar(texto('textoFactura'), v), bytes: await facturaPDF(f), nombre: `Factura ${f.codigo}` }; }))
-  .then(items => enviarLote(items, idMsg)).then(() => { pend.forEach(f => f.enviada = { fecha: hoyISO(), email: (cliente(f.clienteId) || {}).email }); guardarLocal(); copiaAutomatica(p); refrescarTodo();
+  .then(items => enviarLote(items, idMsg)).then(r => { if (!r) return; (Array.isArray(r) ? r.map(i => pend[i]) : pend).forEach(f => f.enviada = { fecha: hoyISO(), email: (cliente(f.clienteId) || {}).email }); guardarLocal(); copiaAutomatica(p); refrescarTodo();
     if (sin.length) setTimeout(() => alert(`Sin email (no enviadas): ${sin.map(f => f.cli.nombre + ' (' + f.codigo + ')').join(', ')}`), 300); }).catch(er => alert('No se pudieron preparar las facturas: ' + er.message));
 }
 
@@ -3052,6 +3070,69 @@ document.addEventListener('DOMContentLoaded', () => {
   const b = $('btnCopiaSemanal'); if (!b || !nubeActiva()) return;
   b.classList.remove('oculto');
   b.onclick = () => { if (!carpeta) return mensaje('msgCarpeta', 'Primero elija la carpeta de copias.', false); copiaSemanal(pedirPermisoCarpeta(), true); };
+});
+
+
+/* ---------------- CORREO DESDE LA NUBE (función «enviar-correo» + Brevo) ---------------- */
+const correoCfg = () => Object.assign({ modo: 'mail', remitente: '', nombre: '', responder: '' }, datos.correo || {});
+const correoNube = () => nubeActiva() && correoCfg().modo === 'nube';
+function aB64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+async function enviarUnoNube(it, fichero) {
+  const c = correoCfg(), body = { centro: CENTRO, para: String(it.para || '').trim(), asunto: it.asunto, texto: it.texto,
+    remitente: c.remitente.trim(), nombre: c.nombre || datos.empresa.nombre || centroNom(CENTRO), responder: (c.responder || '').trim(), fichero };
+  if (it.bytes || it.doc) body.pdf = aB64(it.bytes ? new Uint8Array(it.bytes) : new Uint8Array(it.doc.output('arraybuffer')));
+  const { data, error } = await sb.functions.invoke('enviar-correo', { body });
+  if (error) { let m = error.message; try { const j = await error.context.json(); m = j.error || m; } catch (e) { } throw new Error(m); }
+  if (!data || !data.ok) throw new Error((data && data.error) || 'sin respuesta del servidor');
+  return data;
+}
+// Devuelve la lista de posiciones de los correos enviados bien (o null si no se pudo empezar)
+async function enviarLoteNube(items, idMsg) {
+  const c = correoCfg();
+  if (!emailValido(c.remitente)) { alert('Falta el correo remitente de este centro en Ajustes → Envío de correos.'); return null; }
+  const ok = [], fallos = []; let hechos = 0, sig = 0;
+  mensaje(idMsg, `Enviando ${items.length} correo(s)…`);
+  const trabajador = async () => { while (sig < items.length) { const i = sig++, it = items[i];
+    try { await enviarUnoNube(it, nombreArchivo(it.nombre + '.pdf')); ok.push(i); } catch (e) { fallos.push(`${it.para}: ${e.message}`); }
+    hechos++; mensaje(idMsg, `Enviando correos… ${hechos} de ${items.length}`); } };
+  await Promise.all([trabajador(), trabajador(), trabajador()]);
+  ok.sort((a, b) => a - b);
+  mensaje(idMsg, `${ok.length} correo(s) enviado(s)${fallos.length ? ` · ${fallos.length} con error` : ''}.`, !fallos.length);
+  if (fallos.length) setTimeout(() => alert('No se pudieron enviar estos correos:\n\n' + fallos.join('\n')), 100);
+  return ok;
+}
+function pintarCorreo() {
+  const pn = $('panelEnvioCorreo'); if (!pn) return;
+  pn.classList.toggle('oculto', !nubeActiva());
+  const c = correoCfg();
+  $('corModo').value = c.modo; $('corRemitente').value = c.remitente; $('corNombre').value = c.nombre; $('corResponder').value = c.responder;
+  if ($('notaAsistente')) $('notaAsistente').classList.toggle('oculto', nubeActiva() && c.modo === 'nube');
+  if (nubeActiva()) historialCorreo();
+}
+async function historialCorreo() {
+  const h = $('corHistorial'); if (!h || !sb) return;
+  let data, error; try { ({ data, error } = await sb.from('envios').select('fecha,para,asunto,estado,error,usuario').eq('centro', CENTRO).order('fecha', { ascending: false }).limit(30)); } catch (e) { error = e; }
+  if (error) { h.textContent = 'No se pudo leer el registro de envíos.'; return; }
+  h.innerHTML = data.length ? '<table class="tabla"><tr><th>Fecha</th><th>Para</th><th>Asunto</th><th>Estado</th></tr>' + data.map(e =>
+    `<tr><td>${new Date(e.fecha).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</td><td>${esc(e.para)}</td><td>${esc(e.asunto || '')}</td><td>${e.estado === 'enviado' ? 'Enviado' : '<b style="color:#b42318">Error</b>: ' + esc(e.error || '')}</td></tr>`).join('') + '</table>' : 'Todavía no se ha enviado ningún correo desde la nube.';
+}
+document.addEventListener('DOMContentLoaded', () => {
+  if (!$('btnCorGuardar')) return;
+  const leer = () => ({ modo: $('corModo').value, remitente: $('corRemitente').value.trim(), nombre: $('corNombre').value.trim(), responder: $('corResponder').value.trim() });
+  $('btnCorGuardar').onclick = () => { const c = leer();
+    if (c.modo === 'nube' && !emailValido(c.remitente)) return mensaje('msgCorreo', 'Escriba un correo remitente válido.', false);
+    if (c.responder && !emailValido(c.responder)) return mensaje('msgCorreo', 'El correo para las respuestas no es válido.', false);
+    datos.correo = c; guardarLocal(); pintarCorreo(); mensaje('msgCorreo', 'Guardado.'); };
+  $('btnCorPrueba').onclick = async () => {
+    const c = leer(); if (!emailValido(c.remitente)) return mensaje('msgCorreo', 'Escriba primero el correo remitente.', false);
+    const para = prompt('¿A qué dirección envío el correo de prueba?', yo && yo.email || ''); if (!para) return;
+    if (!emailValido(para)) return mensaje('msgCorreo', 'Esa dirección no es válida.', false);
+    const ant = datos.correo; datos.correo = c; mensaje('msgCorreo', 'Enviando correo de prueba…');
+    try { await enviarUnoNube({ para, asunto: 'Prueba de envío - ' + centroNom(CENTRO), texto: 'Este es un correo de prueba enviado desde Gestión Trasteros.\n\nSi lo recibe, el envío desde la nube funciona correctamente.' }, null);
+      mensaje('msgCorreo', 'Correo de prueba enviado a ' + esc(para) + '. Compruebe que ha llegado (mire también en spam).'); }
+    catch (e) { mensaje('msgCorreo', 'No se pudo enviar: ' + esc(e.message), false); }
+    finally { datos.correo = ant; historialCorreo(); }
+  };
 });
 
 /* =====================================================================

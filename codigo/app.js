@@ -1156,7 +1156,7 @@ function refrescarTodo() {
   ({ inicio: refrescarInicio, caja: refrescarCaja, recibos: refrescarRecibos, clientes: refrescarClientes, trasteros: refrescarTrasteros, espera: refrescarEspera, whatsapp: refrescarWA, contratos: refrescarContratos, facturacion: () => { refrescarGeneracion(); refrescarFacturas(); }, sepa: refrescarSepa, informes: () => {}, ajustes: pintarAjustes }[pestana] || (() => {}))();
 }
 function pintarTextos() { const m = tieneModelo(CENTRO) || CENTRO === 'SOLOMOTOS'; $('bloqueTextoContrato').classList.toggle('oculto', m); $('notaModelo').classList.toggle('oculto', !m); [['txtContrato', 'contrato'], ['txtAsuntoC', 'asuntoContrato'], ['txtTextoC', 'textoContrato'], ['txtAsuntoF', 'asuntoFactura'], ['txtTextoF', 'textoFactura']].forEach(([i, k]) => $(i).value = texto(k)); }
-function pintarAjustes() { pintarTextos();
+function pintarAjustes() { pintarTextos(); if (typeof pintarCorreo === 'function') pintarCorreo();
   const e = datos.empresa;
   [['empNombre', 'nombre'], ['empNif', 'nif'], ['empDir', 'dir'], ['empCp', 'cp'], ['empPob', 'pob'], ['empProv', 'prov'], ['empTel', 'tel'], ['empEmail', 'email'], ['empIban', 'iban'], ['empBic', 'bic'], ['empSepaId', 'sepaId'], ['empPie', 'pie'], ['empRep', 'rep'], ['empRepDni', 'repDni'], ['empRepCargo', 'repCargo']].forEach(([i, k]) => $(i).value = e[k] || '');
   $('empIva').value = datos.iva; estadoCarpeta();
@@ -1272,6 +1272,7 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
 // items: [{para, asunto, texto, doc, nombre}]
 async function enviarLote(items, idMsg) {
   if (!items.length) return false;
+  if (typeof correoNube === 'function' && correoNube()) return enviarLoteNube(items, idMsg);
   const marca = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14), lote = [];
   for (const [i, it] of items.entries()) {
     const nombre = nombreArchivo(`${it.nombre} ${marca}${items.length > 1 ? '-' + (i + 1) : ''}.pdf`);
@@ -1291,7 +1292,7 @@ function enviarContrato(k, idMsg) {
   if (!datos.empresa.nombre) { alert('Complete primero los datos de la empresa en «Ajustes».'); return; }
   if (k.contratoEnviado && !confirmar(`Este contrato ya se envió el ${fmtF(k.contratoEnviado.fecha)} a ${k.contratoEnviado.email}. ¿Enviarlo otra vez?`)) return;
   const p = pedirPermisoCarpeta(), v = varsContrato(k);
-  contratoPDF(k).then(bytes => enviarLote([{ para: c.email, asunto: rellenar(texto('asuntoContrato'), v), texto: rellenar(texto('textoContrato'), v), bytes, nombre: `Contrato ${k.codigo} ${k.trastero}` }], idMsg)).then(() => {
+  contratoPDF(k).then(bytes => enviarLote([{ para: c.email, asunto: rellenar(texto('asuntoContrato'), v), texto: rellenar(texto('textoContrato'), v), bytes, nombre: `Contrato ${k.codigo} ${k.trastero}` }], idMsg)).then(r => { if (!r || (Array.isArray(r) && !r.length)) return;
     k.contratoEnviado = { fecha: hoyISO(), email: c.email }; guardarLocal(); copiaAutomatica(p); refrescarTodo(); }).catch(er => alert('No se pudo generar el contrato: ' + er.message));
 }
 function enviarFacturas(lista, idMsg) {
@@ -1305,7 +1306,7 @@ function enviarFacturas(lista, idMsg) {
   if (!confirmar(`Se van a enviar por email ${pend.length} factura(s) por ${euros(pend.reduce((s, f) => s + f.total, 0))}.${sin.length ? `\n\n${sin.length} cliente(s) no tienen email y no se les enviará: ${sin.slice(0, 8).map(f => f.cli.nombre).join(', ')}${sin.length > 8 ? '…' : ''}` : ''}\n\n¿Continuar?`)) return;
   const p = pedirPermisoCarpeta();
   Promise.all(pend.map(async f => { const v = varsFactura(f); return { para: (cliente(f.clienteId) || {}).email, asunto: rellenar(texto('asuntoFactura'), v), texto: rellenar(texto('textoFactura'), v), bytes: await facturaPDF(f), nombre: `Factura ${f.codigo}` }; }))
-  .then(items => enviarLote(items, idMsg)).then(() => { pend.forEach(f => f.enviada = { fecha: hoyISO(), email: (cliente(f.clienteId) || {}).email }); guardarLocal(); copiaAutomatica(p); refrescarTodo();
+  .then(items => enviarLote(items, idMsg)).then(r => { if (!r) return; (Array.isArray(r) ? r.map(i => pend[i]) : pend).forEach(f => f.enviada = { fecha: hoyISO(), email: (cliente(f.clienteId) || {}).email }); guardarLocal(); copiaAutomatica(p); refrescarTodo();
     if (sin.length) setTimeout(() => alert(`Sin email (no enviadas): ${sin.map(f => f.cli.nombre + ' (' + f.codigo + ')').join(', ')}`), 300); }).catch(er => alert('No se pudieron preparar las facturas: ' + er.message));
 }
 
