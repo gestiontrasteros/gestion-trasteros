@@ -543,6 +543,12 @@ function verSubAj(id) {
   document.querySelectorAll('#tab-ajustes .pestAj [data-subaj]').forEach(b => b.classList.toggle('activa', b.dataset.subaj === id));
   window.scrollTo(0, 0);
 }
+// Justificantes de pago: del mes / individual
+function verSubRec(id) {
+  document.querySelectorAll('#tab-recibos .subrec').forEach(b => b.classList.toggle('oculto', b.id !== id));
+  document.querySelectorAll('#tab-recibos .pestRec [data-subrec]').forEach(b => b.classList.toggle('activa', b.dataset.subrec === id));
+  window.scrollTo(0, 0);
+}
 function irAdelanto(k) {
   document.querySelector('#menu button[data-tab="facturacion"]').click();
   setTimeout(() => { $('adCli').value = k ? etqContratoAd(k) : ''; adUltimo = null; pintarAdelanto(); verSubFac('bloqueAdelanto'); $(k ? 'adN' : 'adCli').focus(); }, 60);
@@ -1726,6 +1732,7 @@ function arrancar(cid, yaCargado) {
   $('facQuitarFiltros').onclick = () => { ['facMes', 'facAnio', 'facSerie', 'facCentro', 'facCobro'].forEach(i => $(i).value = ''); refrescarFacturas(); };
   $('adPrevia').onclick = e => { const b = e.target.closest('[data-cobrarpend]'); if (!b) return;
     cobrar(datos.facturas.filter(f => f.contratoId === b.dataset.cobrarpend && !f.cobrada && !f.anulada && f.serie !== 'R')); };
+  document.querySelector('#tab-recibos .pestRec').onclick = e => { const b = e.target.closest('[data-subrec]'); if (b) verSubRec(b.dataset.subrec); };
   document.querySelector('#tab-ajustes .pestAj').onclick = e => { const b = e.target.closest('[data-subaj]'); if (b) verSubAj(b.dataset.subaj); };
   document.querySelector('#tab-facturacion .pestFac').onclick = e => { const b = e.target.closest('[data-sub]'); if (b) verSubFac(b.dataset.sub); };
   $('btnCajaImprimir').onclick = imprimirCaja;

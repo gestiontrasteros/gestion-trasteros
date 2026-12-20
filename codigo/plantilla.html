@@ -411,7 +411,8 @@
 
 <!-- ============ JUSTIFICANTES DE PAGO ============ -->
 <section id="tab-recibos" class="oculto">
-  <div class="panel">
+  <div class="subnav pestFac pestRec"><button class="btn sec peq activa" data-subrec="recMasivo">Justificantes del mes</button><button class="btn sec peq" data-subrec="recIndividual">Justificante individual</button></div>
+  <div class="panel subrec" id="recMasivo">
     <h2>Impresión masiva de justificantes de pago del mes <small>(contratos con pago en efectivo)</small></h2>
     <div class="fila">
       <div><label>Mes</label><select id="recMes"></select></div>
@@ -428,7 +429,7 @@
     <p class="nota">Los justificantes de pago se calculan a partir de los <b>contratos</b>: salen todos los contratos con pago en efectivo vigentes en el mes elegido, con el cliente y el importe que figuren en cada contrato. Si un trastero cambia de cliente, el justificante sale a nombre del nuevo cliente; si el nuevo contrato no es en efectivo, ese trastero deja de tener justificante. Cada folio A4 lleva arriba el justificante del cliente y abajo la <b>COPIA</b>. Al imprimir: tamaño A4, márgenes «Ninguno» o «Predeterminados» y escala 100 %.</p>
     <div class="tabla-cont" style="margin-top:8px"><table id="tablaRecibos"></table></div>
   </div>
-  <div class="panel">
+  <div class="panel subrec oculto" id="recIndividual">
     <h2>Justificante de pago individual</h2>
     <div class="fila">
       <div style="flex:2"><label>Contrato (trastero — cliente)</label><select id="indContrato"></select></div>
