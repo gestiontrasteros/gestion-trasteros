@@ -24,6 +24,9 @@ const VR_CSS = `
 #vistaRapida .vrAcc a{flex:1;text-align:center;text-decoration:none;border-radius:8px;padding:9px 6px;font-size:14px;font-weight:bold;min-width:110px}
 #vistaRapida .vrAcc a.tel{background:#1f3a5f;color:#fff}#vistaRapida .vrAcc a.wa{background:#15803d;color:#fff}
 #vistaRapida .vrAcc button.cob{flex:1;border:0;border-radius:8px;padding:9px 6px;font-size:14px;font-weight:bold;min-width:110px;background:#e8a33d;color:#fff;font-family:inherit}
+#vistaRapida button.debe{border:0;border-radius:10px;background:#b42318;color:#fff;font-weight:bold;font-size:17px;padding:8px 14px;line-height:1.15;text-align:center;font-family:inherit;flex:none;box-shadow:0 2px 6px rgba(180,35,24,.35)}
+#vistaRapida button.debe small{display:block;font-size:11px;font-weight:normal;opacity:.9}
+#vistaRapida .l1{align-items:center}
 #vrCobro{position:fixed;inset:0;z-index:160;background:rgba(15,25,40,.5);display:flex;align-items:flex-end;justify-content:center}
 #vrCobro .caja{background:#fff;width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:16px 16px 22px;max-height:88vh;overflow:auto}
 #vrCobro h3{margin:0 0 4px;color:#1f3a5f;font-size:18px}#vrCobro .sub{color:#4a5568;font-size:13px;margin-bottom:10px}
@@ -128,7 +131,7 @@ function pintarVistaRapida() {
   } else if (vrPestana === 'pendientes') {
     h = `<div class="vrRes"><div><b>${D.pend.length}</b>clientes con deuda</div><div><b>${euros(deuda)}</b>pendiente en total</div></div>`;
     h += D.pend.length ? D.pend.map(g => { const cl = cliente(g.id) || {}; const tr = [...new Set(g.fs.map(f => f.trastero).filter(Boolean))];
-      return `<div class="vrTar"><div class="l1"><b>${esc(g.nombre)}</b><span class="imp" style="color:#b42318">${euros(g.total)}</span></div>
+      return `<div class="vrTar"><div class="l1"><b>${esc(g.nombre)}</b><button class="debe" data-cob="${esc(g.id)}">Debe ${euros(g.total)}<small>Pulse para cobrar</small></button></div>
         <div class="l2">${tr.map(vrUnidad).join(', ')} · ${g.fs.length} ${g.fs.length === 1 ? 'factura' : 'facturas'}: ${g.fs.sort((a, b) => a.fecha.localeCompare(b.fecha)).map(vrPeriodo).join(' · ')}</div>
         <div class="l2">Pendiente desde ${fmtF(g.primera)}${g.fs.some(f => f.devuelta) ? ' · <span class="etqv no">recibo devuelto</span>' : ''}</div>${vrEnlaces(cl, g.id)}</div>`; }).join('')
       : '<div class="vrVacio">Nadie debe nada. 👍</div>';
@@ -146,7 +149,7 @@ function pintarVistaRapida() {
       h += res.length ? res.map(c => {
         const ks = datos.contratos.filter(k => k.clienteId === c.id && k.centro === CENTRO).sort((a, b) => (vigenteOFuturo(b) - vigenteOFuturo(a)) || b.inicio.localeCompare(a.inicio));
         const deu = pend.filter(f => f.clienteId === c.id).reduce((s, f) => s + f.total, 0);
-        return `<div class="vrTar"><div class="l1"><b>${esc(c.nombre)}</b>${deu ? `<span class="etqv no">debe ${euros(deu)}</span>` : '<span class="etqv ok">al corriente</span>'}</div>
+        return `<div class="vrTar"><div class="l1"><b>${esc(c.nombre)}</b>${deu ? `<button class="debe" data-cob="${esc(c.id)}">Debe ${euros(deu)}<small>Pulse para cobrar</small></button>` : '<span class="etqv ok">al corriente</span>'}</div>
           ${ks.map(k => `<div class="l2">${vrUnidad(k.trastero)} · ${vigenteOFuturo(k) ? (k.fin ? 'baja el ' + fmtF(k.fin) : 'vigente') : 'dado de baja ' + fmtF(k.fin)} · ${euros(importes(k.forma, k.tarifa).total)} /mes · ${FORMAS[k.forma] ? FORMAS[k.forma].corto : ''}</div>`).join('') || '<div class="l2">Sin contratos en este centro</div>'}
           ${c.clave ? `<div class="l2">Clave de acceso: <b>${esc(c.clave)}</b></div>` : ''}
           <div class="l2">${[c.nif, c.email].filter(Boolean).map(esc).join(' · ')}</div>${vrEnlaces(c, deu ? c.id : '')}</div>`; }).join('') : '<div class="vrVacio">No se ha encontrado ningún cliente.</div>';
@@ -164,7 +167,7 @@ function vrInfoTrastero(n) {
   if (!k) { box.innerHTML = `<div class="vrTar"><div class="l1"><b>${vrUnidad(n)}</b><span class="etqv ok">libre</span></div>
       <div class="l2">${t.m2 ? esc(t.m2) + ' m² · ' : ''}${t.tarifa !== '' && t.tarifa != null ? euros(r2(t.tarifa * (1 + datos.iva / 100))) + '/mes con IVA (' + euros(t.tarifa) + ' sin IVA)' : 'sin tarifa'}${t.obs ? ' · ' + esc(t.obs) : ''}</div></div>`; }
   else { const cl = cliente(k.clienteId) || {}, deu = vrPendientes().filter(f => f.clienteId === k.clienteId).reduce((s, f) => s + f.total, 0);
-    box.innerHTML = `<div class="vrTar"><div class="l1"><b>${vrUnidad(n)}</b>${deu ? `<span class="etqv no">debe ${euros(deu)}</span>` : '<span class="etqv ok">al corriente</span>'}</div>
+    box.innerHTML = `<div class="vrTar"><div class="l1"><b>${vrUnidad(n)}</b>${deu ? `<button class="debe" data-cob="${esc(k.clienteId)}">Debe ${euros(deu)}<small>Pulse para cobrar</small></button>` : '<span class="etqv ok">al corriente</span>'}</div>
       <div class="l2"><b>${esc(cl.nombre || '—')}</b></div><div class="l2">${FORMAS[k.forma] ? FORMAS[k.forma].corto : ''} · ${euros(importes(k.forma, k.tarifa).total)}/mes · desde ${fmtF(k.inicio)}${k.fin ? ' · <span class="etqv av">baja el ' + fmtF(k.fin) + '</span>' : ''}</div>
       ${cl.clave ? `<div class="l2">Clave de acceso: <b>${esc(cl.clave)}</b></div>` : ''}${vrEnlaces(cl, deu ? k.clienteId : "")}</div>`; }
   box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
