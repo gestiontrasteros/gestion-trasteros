@@ -316,6 +316,7 @@ async function enviarLoteNube(items, idMsg) {
 function pintarCorreo() {
   const pn = $('panelEnvioCorreo'); if (!pn) return;
   pn.classList.toggle('oculto', !nubeActiva());
+  if ($('pestAjCorreo')) { $('pestAjCorreo').classList.toggle('oculto', !nubeActiva()); if (!nubeActiva() && !$('ajCorreo').classList.contains('oculto')) verSubAj('ajEmpresa'); }
   const c = correoCfg();
   $('corModo').value = c.modo; $('corRemitente').value = c.remitente; $('corNombre').value = c.nombre; $('corResponder').value = c.responder;
   if ($('notaAsistente')) $('notaAsistente').classList.toggle('oculto', nubeActiva() && c.modo === 'nube');

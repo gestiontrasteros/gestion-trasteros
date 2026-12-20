@@ -493,6 +493,8 @@
 
 <!-- ============ AJUSTES ============ -->
 <section id="tab-ajustes" class="oculto">
+  <div class="subnav pestFac pestAj"><button class="btn sec peq activa" data-subaj="ajEmpresa">Datos de la empresa</button><button class="btn sec peq oculto" id="pestAjCorreo" data-subaj="ajCorreo">Envío de correos</button><button class="btn sec peq" data-subaj="ajTextos">Contrato y textos de los emails</button><button class="btn sec peq" data-subaj="ajCopias">Copias de seguridad</button></div>
+<div id="ajEmpresa" class="subaj">
   <div class="panel">
     <h2>Datos de la empresa que explota este centro (aparecen en sus facturas)</h2>
     <div class="fila">
@@ -524,6 +526,8 @@
     <div class="fila" style="margin-top:10px"><div></div><div class="aj"><button class="btn" id="btnGuardarEmpresa">Guardar datos de la empresa</button></div></div>
     <div id="msgEmpresa" class="msg"></div>
   </div>
+</div>
+<div id="ajCorreo" class="subaj oculto">
   <div class="panel oculto" id="panelEnvioCorreo">
     <h2>Envío de correos</h2>
     <p class="nota" style="margin-top:0">Con «Desde la nube» los contratos y facturas se envían directamente desde internet (servicio Brevo), desde cualquier ordenador o móvil, sin Mail ni Asistente de correo. El remitente debe estar dado de alta y verificado en Brevo.</p>
@@ -541,6 +545,8 @@
     <div id="msgCorreo" class="msg"></div>
     <details style="margin-top:10px"><summary>Últimos envíos</summary><div id="corHistorial" class="nota">—</div></details>
   </div>
+</div>
+<div id="ajTextos" class="subaj oculto">
   <div class="panel">
     <h2>Correo electrónico: contrato y textos de los emails</h2>
     <p class="nota" id="notaAsistente" style="margin-top:0">Si envía con Mail del Mac, hay que instalar <b>una vez</b> el «Asistente de correo» (carpeta «Asistente de correo» del paquete: doble clic en <b>Instalar asistente de correo.command</b>). Los correos se envían con la aplicación Mail del Mac, desde la cuenta configurada en ella.</p>
@@ -562,6 +568,8 @@
       <div class="aj"><button class="btn" id="btnGuardarTextos">Guardar textos</button></div></div>
     <div id="msgTextos" class="msg"></div>
   </div>
+</div>
+<div id="ajCopias" class="subaj oculto">
   <div class="panel">
     <h2>Copia de seguridad automática</h2>
     <p class="nota" style="margin-top:0">Tras cada cambio (altas, bajas, facturas, cobros…) se guarda una copia en la carpeta elegida: <b>Copia gestion trasteros [centro] ULTIMA.json</b> (la más reciente) y una por cada día con cambios.</p>
@@ -580,6 +588,7 @@
     </div>
     <div id="msgBackup" class="msg"></div>
   </div>
+</div>
 </section>
 </main>
 

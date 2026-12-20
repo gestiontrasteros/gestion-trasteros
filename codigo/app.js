@@ -537,6 +537,12 @@ function verSubFac(id) {
   document.querySelectorAll('#tab-facturacion .pestFac [data-sub]').forEach(b => b.classList.toggle('activa', b.dataset.sub === id));
   window.scrollTo(0, 0);
 }
+// Ajustes: muestra solo el apartado elegido
+function verSubAj(id) {
+  document.querySelectorAll('#tab-ajustes .subaj').forEach(b => b.classList.toggle('oculto', b.id !== id));
+  document.querySelectorAll('#tab-ajustes .pestAj [data-subaj]').forEach(b => b.classList.toggle('activa', b.dataset.subaj === id));
+  window.scrollTo(0, 0);
+}
 function irAdelanto(k) {
   document.querySelector('#menu button[data-tab="facturacion"]').click();
   setTimeout(() => { $('adCli').value = k ? etqContratoAd(k) : ''; adUltimo = null; pintarAdelanto(); verSubFac('bloqueAdelanto'); $(k ? 'adN' : 'adCli').focus(); }, 60);
@@ -1720,6 +1726,7 @@ function arrancar(cid, yaCargado) {
   $('facQuitarFiltros').onclick = () => { ['facMes', 'facAnio', 'facSerie', 'facCentro', 'facCobro'].forEach(i => $(i).value = ''); refrescarFacturas(); };
   $('adPrevia').onclick = e => { const b = e.target.closest('[data-cobrarpend]'); if (!b) return;
     cobrar(datos.facturas.filter(f => f.contratoId === b.dataset.cobrarpend && !f.cobrada && !f.anulada && f.serie !== 'R')); };
+  document.querySelector('#tab-ajustes .pestAj').onclick = e => { const b = e.target.closest('[data-subaj]'); if (b) verSubAj(b.dataset.subaj); };
   document.querySelector('#tab-facturacion .pestFac').onclick = e => { const b = e.target.closest('[data-sub]'); if (b) verSubFac(b.dataset.sub); };
   $('btnCajaImprimir').onclick = imprimirCaja;
   $('btnCajaApertura').onclick = formAperturaInicial; $('btnCajaApertura2').onclick = formAperturaInicial;
