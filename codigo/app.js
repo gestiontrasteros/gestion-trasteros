@@ -318,7 +318,7 @@ function refrescarContratos() {
     const c = cliente(k.clienteId) || {}, i = importes(k.forma, k.tarifa), vig = vigenteOFuturo(k);
     return `<tr class="${vig ? '' : 'gris'}"><td>${esc(k.codigo)}</td><td>${esc(centroNom(k.centro))}</td><td><b>${etqU(k.centro, k.trastero)}</b></td><td><a href="#" data-a="ficha" data-id="${c.id}">${esc(c.nombre)}</a></td>
       <td><span class="etq ${FORMAS[k.forma].serie}">${FORMAS[k.forma].serie}</span> ${FORMAS[k.forma].corto}</td><td class="num">${euros(i.tarifa)}</td><td class="num"><b>${euros(i.total)}</b></td><td>${fmtF(k.firma)}</td><td>${fmtF(k.inicio)}</td><td>${fmtF(k.fin)}</td>
-      <td class="acc">${k.contratoEnviado ? `<span class="etq cob" title="Enviado a ${esc(k.contratoEnviado.email)}">Enviado ${fmtF(k.contratoEnviado.fecha).slice(0, 5)}</span> ` : ''}<button class="btn sec peq" data-a="pdf" data-id="${k.id}">Contrato PDF</button> <button class="btn sec peq" data-a="email" data-id="${k.id}">Enviar por email</button> <button class="btn sec peq" data-a="editar" data-id="${k.id}">Editar</button>${vig ? ` <button class="btn ok peq" data-a="adelanto" data-id="${k.id}" title="El cliente paga ahora uno o varios meses siguientes">Facturar por adelantado</button> <button class="btn sec peq" data-a="facturar" data-id="${k.id}">${!datos.facturas.some(f => f.contratoId === k.id && f.serie !== 'R' && !f.anulada) && k.inicio >= iso(new Date().getFullYear(), new Date().getMonth() - 1, 1) ? 'Facturar alta' : 'Facturar mes'}</button> <button class="btn peligro peq" data-a="baja" data-id="${k.id}">Baja</button>` : ''}</td></tr>`;
+      <td class="acc">${k.contratoEnviado ? `<span class="etq cob" title="Enviado a ${esc(k.contratoEnviado.email)}">Enviado ${fmtF(k.contratoEnviado.fecha).slice(0, 5)}</span> ` : ''}${k.firmaCliente ? `<span class="etq cob" title="Firmado por el cliente el ${fmtF(k.firmaCliente.fecha.slice(0, 10))}">Firmado</span> ` : ''}<button class="btn ${k.firmaCliente ? 'sec' : 'ok'} peq" data-a="firmar" data-id="${k.id}">${k.firmaCliente ? 'Volver a firmar' : 'Firmar contrato'}</button> <button class="btn sec peq" data-a="pdf" data-id="${k.id}">Contrato PDF</button> <button class="btn sec peq" data-a="email" data-id="${k.id}">Enviar por email</button> <button class="btn sec peq" data-a="editar" data-id="${k.id}">Editar</button>${vig ? ` <button class="btn ok peq" data-a="adelanto" data-id="${k.id}" title="El cliente paga ahora uno o varios meses siguientes">Facturar por adelantado</button> <button class="btn sec peq" data-a="facturar" data-id="${k.id}">${!datos.facturas.some(f => f.contratoId === k.id && f.serie !== 'R' && !f.anulada) && k.inicio >= iso(new Date().getFullYear(), new Date().getMonth() - 1, 1) ? 'Facturar alta' : 'Facturar mes'}</button> <button class="btn peligro peq" data-a="baja" data-id="${k.id}">Baja</button>` : ''}</td></tr>`;
   }).join('');
 }
 
@@ -393,7 +393,9 @@ function facturarContrato(k, esAlta) {
     const e = comprobarFecha([FORMAS[k.forma].serie], o.fecha); if (e) return err(e), false;
     const f = crearFactura(k, mes, anio, o.fecha, t); cambios();
     const cli = cliente(k.clienteId) || {};
-    if (esAlta && emailValido(cli.email)) setTimeout(() => { if (confirmar(`¿Enviar ahora el contrato por email a ${cli.email}?`)) enviarContrato(k, 'msgCon'); }, 400);
+    if (esAlta) setTimeout(async () => { const firmado = confirmar('¿Firmar ahora el contrato? (el cliente firma con el dedo en la pantalla)') && await firmarContrato(k);
+      if (firmado) refrescarTodo();
+      if (emailValido(cli.email) && confirmar(`${firmado ? 'Contrato firmado.\n\n' : ''}¿Enviar ahora el contrato por email a ${cli.email}?`)) enviarContrato(k, 'msgCon'); }, 400);
     if (k.forma === 'EF') { if (confirmar(`Factura ${f.codigo} emitida por ${euros(f.total)} (efectivo).\n\n¿Imprimir ahora el justificante de pago?`)) imprimirHTML(htmlHojaRecibo(datosRecibo(k, f.total, mes, anio), mes, anio, o.fecha, { firma: true, corte: false })); }
     else { if (confirmar(`Factura ${f.codigo} emitida por ${euros(f.total)}. ¿Imprimirla ahora?`)) imprimirFacturas([f]);
       if (k.forma === 'SEPA' && confirmar(`¿Generar ahora el fichero SEPA de este recibo (${euros(f.total)}) para enviarlo al banco?\n\nSi no, podrá hacerlo después desde «Remesas SEPA» o con el botón «Fichero SEPA» de la factura.`)) setTimeout(() => sepaSuelto(f, 'msgCon'), 50); }
@@ -1233,6 +1235,7 @@ function pdfContrato(k) {
   if (y + 40 > PIE) { doc.addPage(); y = 30; }
   y += 14; doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
   doc.text('EL ARRENDADOR', X + 30, y, { align: 'center' }); doc.text('EL ARRENDATARIO', X + W - 30, y, { align: 'center' });
+  firmaJsPDF(doc, k, X + W - 55, y + 2, 50, 22);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9); y += 26;
   doc.line(X + 5, y, X + 55, y); doc.line(X + W - 55, y, X + W - 5, y);
   doc.text(e.nombre || '', X + 30, y + 5, { align: 'center' }); doc.text((cliente(k.clienteId) || {}).nombre || '', X + W - 30, y + 5, { align: 'center' });
@@ -1290,6 +1293,7 @@ function enviarContrato(k, idMsg) {
   const c = cliente(k.clienteId) || {};
   if (!emailValido(c.email)) { alert(`El cliente ${c.nombre} no tiene un email válido en su ficha. Complételo para poder enviarle el contrato.`); return; }
   if (!datos.empresa.nombre) { alert('Complete primero los datos de la empresa en «Ajustes».'); return; }
+  if (!k.firmaCliente && !confirmar('Este contrato todavía no lo ha firmado el cliente. ¿Enviarlo igualmente sin firma?\n\n(Para firmarlo, pulse «Cancelar» y después «Firmar contrato».)')) return;
   if (k.contratoEnviado && !confirmar(`Este contrato ya se envió el ${fmtF(k.contratoEnviado.fecha)} a ${k.contratoEnviado.email}. ¿Enviarlo otra vez?`)) return;
   const p = pedirPermisoCarpeta(), v = varsContrato(k);
   contratoPDF(k).then(bytes => enviarLote([{ para: c.email, asunto: rellenar(texto('asuntoContrato'), v), texto: rellenar(texto('textoContrato'), v), bytes, nombre: `Contrato ${k.codigo} ${k.trastero}` }], idMsg)).then(r => { if (!r || (Array.isArray(r) && !r.length)) return;
@@ -1333,7 +1337,7 @@ function varsModelo(k) {
     FORMA_PAGO_FRASE: k.forma === 'EF' ? 'Efectivo' : k.forma === 'SEPA' ? `domiciliación bancaria en la cuenta ${ibanBonito(c.iban) || '________'}` : `transferencia bancaria a la cuenta ${ibanBonito(e.iban) || '________'}`,
     DIA: String(Number(f[2])), DIA2: f[2], MES_NOMBRE: MESES_TIT[Number(f[1]) - 1], ANIO: f[0] };
 }
-async function pdfContratoModelo(k) { return await rellenarModelo(k.centro, varsModelo(k)); }
+async function pdfContratoModelo(k) { const pdf = await rellenarModelo(k.centro, varsModelo(k), true); await firmaModelo(pdf, k.centro, k); return await pdf.save(); }
 // Rellena la plantilla «clave» con las variables v; devuelve el PDFDocument (sin guardar si docSolo)
 async function rellenarModelo(clave, v, docSolo) {
   const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
@@ -1441,7 +1445,7 @@ function textoContratoSolomotos(k) {
 function pdfContratoSolomotos(k) {
   const { P, c, e } = textoContratoSolomotos(k), doc = nuevoPDF(), X = 25, W = 160, PIE = 262;
   let y = 28;
-  const firmaPie = () => { try { doc.addImage(FIRMA_SOLOMOTOS, 'JPEG', X, 268, 30, 20); } catch (er) {} };
+  const firmaPie = () => { try { doc.addImage(FIRMA_SOLOMOTOS, 'JPEG', X, 268, 30, 20); } catch (er) {} firmaJsPDF(doc, k, X + W - 30, 268, 30, 20); };
   P.forEach((p, ip) => {
     const sig = P[ip + 1], extra = p.cl && sig ? doc.setFont('helvetica', 'normal').setFontSize(10.5).splitTextToSize(sig.t, W).length * 4.94 + 1.2 : 0;
     const tam = p.tit ? 13 : p.cab ? 11.5 : p.cl ? 10.5 : 10.5;
@@ -1457,6 +1461,7 @@ function pdfContratoSolomotos(k) {
   doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5);
   doc.text('EL ARRENDADOR', X + 35, y, { align: 'center' }); doc.text('EL ARRENDATARIO', X + W - 35, y, { align: 'center' });
   try { doc.addImage(FIRMA_SOLOMOTOS, 'JPEG', X + 15, y + 3, 40, 27); } catch (er) {}
+  firmaJsPDF(doc, k, X + W - 60, y + 3, 50, 28);
   y += 34; doc.setLineWidth(0.2); doc.line(X + 5, y, X + 65, y); doc.line(X + W - 65, y, X + W - 5, y);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
   doc.text(doc.splitTextToSize((e.nombre || '') + (e.rep ? '\np.p. ' + e.rep : ''), 62), X + 35, y + 4.5, { align: 'center' });
@@ -1579,6 +1584,8 @@ function arrancar(cid, yaCargado) {
     if (b.dataset.a === 'ficha') return fichaCliente(b.dataset.id); const k = contrato(b.dataset.id);
     if (b.dataset.a === 'pdf') { contratoPDF(k).then(bytes => guardarBytes(bytes, nombreArchivo(`Contrato ${k.codigo} ${k.trastero}.pdf`))).catch(er => alert('No se pudo generar el PDF: ' + er.message)); return; }
     if (b.dataset.a === 'email') return enviarContrato(k, 'msgCon');
+    if (b.dataset.a === 'firmar') { if (k.firmaCliente && !confirmar(`Este contrato ya lo firmó el cliente el ${fmtF(k.firmaCliente.fecha.slice(0, 10))}. ¿Sustituir la firma por una nueva?`)) return;
+      return firmarContrato(k).then(ok => { if (ok) { refrescarTodo(); const cli = cliente(k.clienteId) || {}; if (emailValido(cli.email) && confirmar(`Contrato firmado.\n\n¿Enviarlo ahora por email a ${cli.email}?`)) enviarContrato(k, 'msgCon'); } }); }
     if (b.dataset.a === 'editar') formContrato(k); else if (b.dataset.a === 'baja') bajaContrato(k); else if (b.dataset.a === 'facturar') facturarContrato(k); else if (b.dataset.a === 'adelanto') irAdelanto(k); };
   $('tab-contratos').insertAdjacentHTML('afterbegin', '<div id="msgCon" class="msg"></div>');
 
