@@ -3385,17 +3385,35 @@ function firmarContrato(k) {
     const cv = $('fiLienzo'), ctx = cv.getContext('2d'); let trazos = 0, dibujando = false, ult = null;
     const ajustar = () => { const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d;
       ctx.setTransform(d, 0, 0, d, 0, 0); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0b1f4d'; ctx.lineWidth = 3.4; trazos = 0; $('fiAceptar').disabled = true; };
-    requestAnimationFrame(ajustar); const alRedim = () => { if (!trazos) ajustar(); }; window.addEventListener('resize', alRedim);
+    requestAnimationFrame(() => ajustar());
+    const alRedim = () => { if (!trazos) return ajustar(); const copia = document.createElement('canvas'); copia.width = cv.width; copia.height = cv.height; copia.getContext('2d').drawImage(cv, 0, 0);
+      const n = trazos; ajustar(); const r = cv.getBoundingClientRect(); ctx.drawImage(copia, 0, 0, r.width, r.height); trazos = n; $('fiAceptar').disabled = false; }; window.addEventListener('resize', alRedim);
+    // Trazo suavizado: filtra el temblor y dibuja curvas entre puntos medios (sirve para dedo, ratón y tableta digitalizadora)
     const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-    cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); dibujando = true; ult = pos(e); ctx.beginPath(); ctx.arc(ult.x, ult.y, 1.2, 0, 7); ctx.fillStyle = '#0b1f4d'; ctx.fill(); });
-    cv.addEventListener('pointermove', e => { if (!dibujando) return; e.preventDefault(); const p = pos(e);
-      ctx.beginPath(); ctx.moveTo(ult.x, ult.y); ctx.lineTo(p.x, p.y); ctx.stroke(); ult = p; });
-    const fin = () => { if (dibujando) { dibujando = false; trazos++; $('fiAceptar').disabled = false; } };
-    cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin); cv.addEventListener('pointerleave', fin);
-    const cerrar = ok => { window.removeEventListener('resize', alRedim); capa.remove(); document.documentElement.classList.remove('fiAbierta'); resolve(ok); };
+    let suave = null, medio = null;
+    const punto = p => {
+      suave = suave ? { x: suave.x * 0.45 + p.x * 0.55, y: suave.y * 0.45 + p.y * 0.55 } : p;
+      const m = { x: (ult.x + suave.x) / 2, y: (ult.y + suave.y) / 2 };
+      ctx.beginPath(); ctx.moveTo(medio.x, medio.y); ctx.quadraticCurveTo(ult.x, ult.y, m.x, m.y); ctx.stroke();
+      ult = suave; medio = m;
+    };
+    const empezar = e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) { }
+      dibujando = true; ult = medio = pos(e); suave = null; ctx.beginPath(); ctx.arc(ult.x, ult.y, ctx.lineWidth / 2, 0, 7); ctx.fillStyle = '#0b1f4d'; ctx.fill(); };
+    cv.addEventListener('pointerdown', empezar);
+    cv.addEventListener('pointermove', e => {
+      if (!dibujando) { if (e.pointerType !== 'touch' && (e.buttons & 1)) empezar(e); return; }
+      e.preventDefault(); const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; (evs.length ? evs : [e]).forEach(x => punto(pos(x)));
+    });
+    const fin = () => { if (dibujando) { dibujando = false; if (ult && medio) { ctx.beginPath(); ctx.moveTo(medio.x, medio.y); ctx.lineTo(ult.x, ult.y); ctx.stroke(); } trazos++; $('fiAceptar').disabled = false; } };
+    cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin); cv.addEventListener('lostpointercapture', fin);
+    // En ordenador (ratón o tableta digitalizadora) la firma se abre a pantalla completa: así toda la tableta corresponde al recuadro
+    const conPuntero = window.matchMedia && window.matchMedia('(pointer: fine)').matches && !('ontouchstart' in window);
+    if (conPuntero && capa.requestFullscreen) capa.requestFullscreen().catch(() => { });
+    const cerrar = ok => { window.removeEventListener('resize', alRedim); if (document.fullscreenElement === capa && document.exitFullscreen) document.exitFullscreen().catch(() => { });
+      capa.remove(); document.documentElement.classList.remove('fiAbierta'); resolve(ok); };
     $('fiBorrar').onclick = ajustar;
     $('fiCancelar').onclick = () => { if (!trazos || confirmar('¿Salir sin guardar la firma?')) cerrar(false); };
-    $('fiVer').onclick = () => contratoPDF(k).then(b => { const u = URL.createObjectURL(new Blob([b], { type: 'application/pdf' })); if (!window.open(u, '_blank')) guardarBytes(b, `Contrato ${k.codigo}.pdf`); });
+    $('fiVer').onclick = () => (document.fullscreenElement && document.exitFullscreen ? document.exitFullscreen().catch(() => { }) : Promise.resolve()).then(() => contratoPDF(k)).then(b => { const u = URL.createObjectURL(new Blob([b], { type: 'application/pdf' })); if (!window.open(u, '_blank')) guardarBytes(b, `Contrato ${k.codigo}.pdf`); });
     $('fiAceptar').onclick = () => {
       const rec = recortarFirma(cv); if (!rec) return alert('La firma está vacía.');
       k.firmaCliente = { img: rec.img, w: rec.w, h: rec.h, fecha: new Date().toISOString(), por: (typeof yo !== 'undefined' && yo && yo.email) || '' };
@@ -3424,7 +3442,8 @@ const FI_CSS = `#capaFirma{position:fixed;inset:0;background:#e9edf3;z-index:900
 #capaFirma .fiLinea{position:absolute;left:8%;right:8%;bottom:22%;border-top:1px solid #9fb3c8;text-align:center;font-size:12px;color:#7b8794;padding-top:4px;pointer-events:none}
 #capaFirma .fiBot{display:flex;justify-content:flex-end;gap:10px}
 #capaFirma .fiBot .btn{font-size:16px;padding:12px 22px}
-html.fiAbierta,html.fiAbierta body{overflow:hidden;overscroll-behavior:none}`;
+html.fiAbierta,html.fiAbierta body{overflow:hidden;overscroll-behavior:none}
+#capaFirma:fullscreen{padding:10px;background:#e9edf3}#capaFirma:fullscreen .fiCaja{max-width:none}`;
 document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = FI_CSS; document.head.appendChild(s); });
 
 </script>
