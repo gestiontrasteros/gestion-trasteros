@@ -580,7 +580,7 @@ const COLS_FAC = [
 let facOrden = { k: '', dir: 1 }; const facFiltros = {};
 function cabeceraFacturas() {
   return `<thead data-ul="${esc(UL())}"><tr><th></th>${COLS_FAC.map(c => `<th class="ordenable${c.n ? ' num' : ''}" data-ord="${c.k}" title="Pulse para ordenar">${esc(typeof c.t === 'function' ? c.t() : c.t)} <span class="flecha"></span></th>`).join('')}<th></th></tr>
-    <tr class="filtros"><th></th>${COLS_FAC.map(c => `<th><input data-fil="${c.k}" value="${esc(facFiltros[c.k] || '')}" placeholder="${c.n ? '>50, <100…' : 'Filtrar'}" autocomplete="off"></th>`).join('')}<th><button class="btn sec peq" id="facLimpiarFil" title="Quitar filtros y orden">✕</button></th></tr></thead>`;
+    <tr class="filtros"><th></th>${COLS_FAC.map(c => `<th><input data-fil="${c.k}" value="${esc(facFiltros[c.k] || '')}" title="${c.n ? 'Escriba un importe o use >, <, = (ej.: >50)' : 'Escriba para filtrar'}" autocomplete="off"></th>`).join('')}<th><button class="btn sec peq" id="facLimpiarFil" title="Quitar filtros y orden">✕</button></th></tr></thead>`;
 }
 function pintarOrdenFac() {
   $('tablaFacturas').querySelectorAll('th[data-ord]').forEach(th => { const on = th.dataset.ord === facOrden.k; th.classList.toggle('activo', on); th.querySelector('.flecha').textContent = on ? (facOrden.dir > 0 ? '▲' : '▼') : '⇅'; });
