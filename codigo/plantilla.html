@@ -38,6 +38,11 @@
   th, td { text-align: left; padding: 6px 7px; border-bottom: 1px solid #e5e9ef; vertical-align: top; }
   th { background: #f5f7fa; color: #4a5568; font-size: 11px; text-transform: uppercase; position: sticky; top: 52px; }
   #tablaArqueo th { position: static; }
+  #tablaFacturas th.ordenable { cursor: pointer; user-select: none; white-space: nowrap; }
+  #tablaFacturas th.ordenable:hover, #tablaFacturas th.activo { color: #1f3a5f; }
+  #tablaFacturas th .flecha { font-size: 10px; color: #9aa5b4; margin-left: 2px; } #tablaFacturas th.activo .flecha { color: #1f3a5f; }
+  #tablaFacturas tr.filtros th { position: static; padding-top: 0; text-transform: none; }
+  #tablaFacturas tr.filtros input { width: 100%; min-width: 54px; box-sizing: border-box; font-size: 12px; padding: 4px 6px; border: 1px solid #cfd7e3; border-radius: 6px; font-weight: normal; }
   @media (max-width: 760px) { th { position: static; } }
   td.num, th.num { text-align: right; white-space: nowrap; }
   td.acc { text-align: right; white-space: nowrap; }

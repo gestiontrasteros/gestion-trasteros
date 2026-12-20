@@ -46,6 +46,11 @@
   th, td { text-align: left; padding: 6px 7px; border-bottom: 1px solid #e5e9ef; vertical-align: top; }
   th { background: #f5f7fa; color: #4a5568; font-size: 11px; text-transform: uppercase; position: sticky; top: 52px; }
   #tablaArqueo th { position: static; }
+  #tablaFacturas th.ordenable { cursor: pointer; user-select: none; white-space: nowrap; }
+  #tablaFacturas th.ordenable:hover, #tablaFacturas th.activo { color: #1f3a5f; }
+  #tablaFacturas th .flecha { font-size: 10px; color: #9aa5b4; margin-left: 2px; } #tablaFacturas th.activo .flecha { color: #1f3a5f; }
+  #tablaFacturas tr.filtros th { position: static; padding-top: 0; text-transform: none; }
+  #tablaFacturas tr.filtros input { width: 100%; min-width: 54px; box-sizing: border-box; font-size: 12px; padding: 4px 6px; border: 1px solid #cfd7e3; border-radius: 6px; font-weight: normal; }
   @media (max-width: 760px) { th { position: static; } }
   td.num, th.num { text-align: right; white-space: nowrap; }
   td.acc { text-align: right; white-space: nowrap; }
@@ -1580,12 +1585,50 @@ function estadoFac(f) {
   if (f.cobrada) return `<span class="etq cob">Cobrada ${fmtF(f.fechaCobro)}</span>${f.adelantada ? ' <span class="etq F" title="Pagada por adelantado">Adelantada</span>' : ''}${f.historica ? ' <span class="etq anul" title="Factura del programa anterior (Trastertool)">Trastertool</span>' : ''}`;
   return `<span class="etq pend">Pendiente</span>${f.historica ? ' <span class="etq anul" title="Factura del programa anterior (Trastertool)">Trastertool</span>' : ''}${f.devuelta ? ` <span class="etq R" title="${esc(f.devuelta.motivo || '')}">Devuelto ${fmtF(f.devuelta.fecha)}</span>` : ''}${f.remesa ? ' <span class="etq F">En remesa (sin enviar)</span>' : ''}${f.enviada ? ' <span class="etq F" title="' + esc(f.enviada.email) + '">Enviada</span>' : ''}`;
 }
-function facturasFiltradas() {
+function facturasFiltradas() { return filtrarOrdenarFac(facturasFiltroSuperior()); }
+function facturasFiltroSuperior() {
   const mes = $('facMes').value, anio = Number($('facAnio').value), s = $('facSerie').value, cid = $('facCentro').value, cob = $('facCobro').value, q = $('facBuscar').value.trim().toLowerCase();
   return datos.facturas.filter(f => (mes === '' || f.mes === Number(mes)) && (!anio || f.anio === anio) && (!s || f.serie === s) && (!cid || f.centro === cid)
     && (!cob || (cob === 'pend' ? (!f.cobrada && !f.anulada && f.serie !== 'R') : f.cobrada))
     && (!q || [f.codigo, f.cli.nombre, f.trastero, f.cli.nif].join(' ').toLowerCase().includes(q)))
     .sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.emitida || '').localeCompare(a.emitida || '') || b.anioNum - a.anioNum || b.numero - a.numero || a.serie.localeCompare(b.serie));
+}
+
+/* Cabecera de la lista de facturas: ordenar por columna y filtrar escribiendo en cada columna */
+const normTxt = x => String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const sinEtiquetas = h => String(h).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+const COLS_FAC = [
+  { k: 'cod', t: 'Factura', v: f => f.codigo, o: f => f.codigo },
+  { k: 'fecha', t: 'Fecha', v: f => fmtF(f.fecha), o: f => f.fecha },
+  { k: 'cli', t: 'Cliente', v: f => f.cli.nombre, o: f => normTxt(f.cli.nombre) },
+  { k: 'nif', t: 'DNI/NIF', v: f => f.cli.nif, o: f => normTxt(f.cli.nif) },
+  { k: 'tr', t: () => 'Centro · ' + UL(), v: f => centroNom(f.centro) + ' ' + f.trastero, o: f => f.centro + ' ' + f.trastero },
+  { k: 'per', t: 'Periodo', v: f => mesNom(f.mes) + ' ' + f.anio, o: f => f.anio * 12 + f.mes },
+  { k: 'pago', t: 'Pago', v: f => FORMAS[f.forma] ? FORMAS[f.forma].corto : '', o: f => FORMAS[f.forma] ? FORMAS[f.forma].corto : '' },
+  { k: 'base', t: 'Base', n: 1, v: f => f.base, o: f => f.base },
+  { k: 'iva', t: 'IVA', n: 1, v: f => f.cuota, o: f => f.cuota },
+  { k: 'total', t: 'Total', n: 1, v: f => f.total, o: f => f.total },
+  { k: 'est', t: 'Estado', v: f => sinEtiquetas(estadoFac(f)), o: f => sinEtiquetas(estadoFac(f)) }
+];
+let facOrden = { k: '', dir: 1 }; const facFiltros = {};
+function cabeceraFacturas() {
+  return `<thead data-ul="${esc(UL())}"><tr><th></th>${COLS_FAC.map(c => `<th class="ordenable${c.n ? ' num' : ''}" data-ord="${c.k}" title="Pulse para ordenar">${esc(typeof c.t === 'function' ? c.t() : c.t)} <span class="flecha"></span></th>`).join('')}<th></th></tr>
+    <tr class="filtros"><th></th>${COLS_FAC.map(c => `<th><input data-fil="${c.k}" value="${esc(facFiltros[c.k] || '')}" placeholder="${c.n ? '>50, <100…' : 'Filtrar'}" autocomplete="off"></th>`).join('')}<th><button class="btn sec peq" id="facLimpiarFil" title="Quitar filtros y orden">✕</button></th></tr></thead>`;
+}
+function pintarOrdenFac() {
+  $('tablaFacturas').querySelectorAll('th[data-ord]').forEach(th => { const on = th.dataset.ord === facOrden.k; th.classList.toggle('activo', on); th.querySelector('.flecha').textContent = on ? (facOrden.dir > 0 ? '▲' : '▼') : '⇅'; });
+}
+function cumpleNum(valor, q) {
+  const m = q.replace(/\s/g, '').match(/^(>=|<=|>|<|=)?(-?[\d.,]+)$/); if (!m) return normTxt(euros(valor)).includes(q);
+  const x = Number(m[2].replace(/\./g, '').replace(',', '.')); if (isNaN(x)) return true;
+  return m[1] === '>' ? valor > x : m[1] === '<' ? valor < x : m[1] === '>=' ? valor >= x : m[1] === '<=' ? valor <= x : m[1] === '=' ? Math.abs(valor - x) < 0.005 : normTxt(euros(valor)).includes(normTxt(m[2]));
+}
+function filtrarOrdenarFac(l) {
+  const act = COLS_FAC.filter(c => (facFiltros[c.k] || '').trim());
+  let r = act.length ? l.filter(f => act.every(c => { const q = normTxt(facFiltros[c.k].trim()); return c.n ? cumpleNum(c.v(f), q) : normTxt(c.v(f)).includes(q); })) : l;
+  const c = COLS_FAC.find(x => x.k === facOrden.k);
+  if (c) r = r.slice().sort((a, b) => { const x = c.o(a), y = c.o(b); return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'es', { numeric: true })) * facOrden.dir; });
+  return r;
 }
 function refrescarFacturas() {
   const l = facturasFiltradas();
@@ -1593,10 +1636,15 @@ function refrescarFacturas() {
   const t = sum(l.filter(f => !f.anulada || f.serie === 'R')), p = sum(l.filter(f => !f.cobrada && !f.anulada && f.serie !== 'R'));
   $('facTotales').innerHTML = `${l.length} facturas · Base ${euros(t.base)} · IVA ${euros(t.cuota)} · <b>Total ${euros(t.total)}</b> · Pendiente de cobro: <b>${euros(p.total)}</b>`;
   $('facTodas').checked = false;
-  $('tablaFacturas').innerHTML = '<tr><th></th><th>Factura</th><th>Fecha</th><th>Cliente</th><th>Centro · ' + UL() + '</th><th>Periodo</th><th>Pago</th><th class="num">Base</th><th class="num">IVA</th><th class="num">Total</th><th>Estado</th><th></th></tr>' + l.map(f =>
-    `<tr class="${f.anulada ? 'gris' : ''}"><td><input type="checkbox" class="selFac" value="${f.id}"></td><td style="white-space:nowrap"><b>${esc(f.codigo)}</b></td><td>${fmtF(f.fecha)}</td><td>${esc(f.cli.nombre)}</td><td>${esc(centroNom(f.centro))} · ${etqU(f.centro, f.trastero)}</td><td>${mesNom(f.mes)} ${f.anio}</td><td>${FORMAS[f.forma] ? FORMAS[f.forma].corto : ''}</td>
+  const cab = $('tablaFacturas').querySelector('thead');
+  if (!cab || cab.dataset.ul !== UL()) $('tablaFacturas').innerHTML = cabeceraFacturas() + '<tbody></tbody>';
+  pintarOrdenFac();
+  const lv = l, nSup = facturasFiltroSuperior().length;
+  if (lv.length !== nSup) $('facTotales').innerHTML += ` · <i>filtrado por columnas (${nSup} sin esos filtros)</i>`;
+  $('tablaFacturas').querySelector('tbody').innerHTML = (lv.length ? lv.map(f =>
+    `<tr class="${f.anulada ? 'gris' : ''}"><td><input type="checkbox" class="selFac" value="${f.id}"></td><td style="white-space:nowrap"><b>${esc(f.codigo)}</b></td><td>${fmtF(f.fecha)}</td><td>${esc(f.cli.nombre)}</td><td style="white-space:nowrap">${esc(f.cli.nif || '')}</td><td>${esc(centroNom(f.centro))} · ${etqU(f.centro, f.trastero)}</td><td>${mesNom(f.mes)} ${f.anio}</td><td>${FORMAS[f.forma] ? FORMAS[f.forma].corto : ''}</td>
      <td class="num">${euros(f.base)}</td><td class="num">${euros(f.cuota)}</td><td class="num"><b>${euros(f.total)}</b></td><td>${estadoFac(f)}</td>
-     <td class="acc"><button class="btn sec peq" data-a="imprimir" data-id="${f.id}">Imprimir</button>${pendienteSepa(f) ? ` <button class="btn sec peq" data-a="sepa" data-id="${f.id}">Fichero SEPA</button>` : ''}${f.serie !== 'R' && !f.anulada ? (f.cobrada ? ` <button class="btn sec peq" data-a="descobrar" data-id="${f.id}">Deshacer cobro</button>` : ` <button class="btn ok peq" data-a="cobrar" data-id="${f.id}">Cobrar</button>`) + ` <button class="btn peligro peq" data-a="rectificar" data-id="${f.id}">Anular</button>` : ''}</td></tr>`).join('');
+     <td class="acc"><button class="btn sec peq" data-a="imprimir" data-id="${f.id}">Imprimir</button>${pendienteSepa(f) ? ` <button class="btn sec peq" data-a="sepa" data-id="${f.id}">Fichero SEPA</button>` : ''}${f.serie !== 'R' && !f.anulada ? (f.cobrada ? ` <button class="btn sec peq" data-a="descobrar" data-id="${f.id}">Deshacer cobro</button>` : ` <button class="btn ok peq" data-a="cobrar" data-id="${f.id}">Cobrar</button>`) + ` <button class="btn peligro peq" data-a="rectificar" data-id="${f.id}">Anular</button>` : ''}</td></tr>`).join('') : '<tr><td colspan="13" style="text-align:center;color:#667;padding:18px">Ninguna factura cumple los filtros.</td></tr>');
 }
 const seleccionadas = () => [...document.querySelectorAll('.selFac:checked')].map(x => datos.facturas.find(f => f.id === x.value)).filter(Boolean);
 function cobrar(lista) {
@@ -2672,6 +2720,11 @@ function arrancar(cid, yaCargado) {
   // Facturas
   ['facMes', 'facSerie', 'facCentro', 'facCobro'].forEach(i => $(i).onchange = refrescarFacturas); $('facAnio').onchange = refrescarFacturas; $('facBuscar').oninput = refrescarFacturas;
   $('facTodas').onchange = () => document.querySelectorAll('.selFac').forEach(x => x.checked = $('facTodas').checked);
+  $('tablaFacturas').addEventListener('input', e => { const i = e.target.closest('[data-fil]'); if (!i) return; facFiltros[i.dataset.fil] = i.value; clearTimeout(window._tFil); window._tFil = setTimeout(refrescarFacturas, 180); });
+  $('tablaFacturas').addEventListener('click', e => {
+    if (e.target.closest('#facLimpiarFil')) { Object.keys(facFiltros).forEach(k => delete facFiltros[k]); facOrden = { k: '', dir: 1 }; $('tablaFacturas').querySelectorAll('[data-fil]').forEach(i => i.value = ''); return refrescarFacturas(); }
+    const th = e.target.closest('th[data-ord]'); if (!th) return;
+    const k = th.dataset.ord; facOrden = facOrden.k !== k ? { k, dir: 1 } : facOrden.dir > 0 ? { k, dir: -1 } : { k: '', dir: 1 }; refrescarFacturas(); });
   $('tablaFacturas').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; const f = datos.facturas.find(x => x.id === b.dataset.id);
     ({ imprimir: () => imprimirFacturas([f]), sepa: () => sepaSuelto(f, 'msgFac'), cobrar: () => cobrar([f]), rectificar: () => rectificar(f),
        descobrar: () => { if (confirmar(`¿Quitar la marca de cobrada a ${f.codigo}?`)) { f.cobrada = false; f.fechaCobro = ''; f.medio = ''; cambios(); } } })[b.dataset.a](); };
