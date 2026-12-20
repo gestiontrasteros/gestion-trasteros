@@ -1338,7 +1338,8 @@ function refrescarContratos() {
   const cid = $('conCentro').value, est = $('conEstado').value, tipo = $('conTipo').value, q = $('conBuscar').value.trim().toLowerCase();
   let l = datos.contratos.filter(k => (!cid || k.centro === cid) && (!tipo || k.forma === tipo) && (est === '' || (est === 'vig' ? vigenteOFuturo(k) : !vigenteOFuturo(k))));
   if (q) l = l.filter(k => [k.codigo, k.trastero, (cliente(k.clienteId) || {}).nombre].join(' ').toLowerCase().includes(q));
-  l.sort(cmpCT);
+  const numK = k => parseInt(String(k.codigo || '').replace(/\D/g, ''), 10) || 0;
+  l.sort((a, b) => (b.inicio || '').localeCompare(a.inicio || '') || numK(b) - numK(a));
   const tot = l.filter(k => vigenteOFuturo(k)).reduce((s, k) => s + importes(k.forma, k.tarifa).total, 0);
   $('conCuenta').textContent = `${l.length} contratos · importe mensual de los vigentes: ${euros(tot)}`;
   $('tablaContratos').innerHTML = '<tr><th>Contrato</th><th>Centro</th><th>' + UL() + '</th><th>Cliente</th><th>Forma de pago</th><th class="num">Tarifa</th><th class="num">Paga/mes</th><th>Firma</th><th>Inicio</th><th>Fin</th><th></th></tr>' + l.map(k => {
@@ -1551,7 +1552,7 @@ function facturasFiltradas() {
   return datos.facturas.filter(f => (mes === '' || f.mes === Number(mes)) && (!anio || f.anio === anio) && (!s || f.serie === s) && (!cid || f.centro === cid)
     && (!cob || (cob === 'pend' ? (!f.cobrada && !f.anulada && f.serie !== 'R') : f.cobrada))
     && (!q || [f.codigo, f.cli.nombre, f.trastero, f.cli.nif].join(' ').toLowerCase().includes(q)))
-    .sort((a, b) => a.serie.localeCompare(b.serie) || a.anioNum - b.anioNum || a.numero - b.numero);
+    .sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.emitida || '').localeCompare(a.emitida || '') || b.anioNum - a.anioNum || b.numero - a.numero || a.serie.localeCompare(b.serie));
 }
 function refrescarFacturas() {
   const l = facturasFiltradas();
