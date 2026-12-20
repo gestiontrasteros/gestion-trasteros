@@ -23,6 +23,18 @@ const VR_CSS = `
 #vistaRapida .vrAcc{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 #vistaRapida .vrAcc a{flex:1;text-align:center;text-decoration:none;border-radius:8px;padding:9px 6px;font-size:14px;font-weight:bold;min-width:110px}
 #vistaRapida .vrAcc a.tel{background:#1f3a5f;color:#fff}#vistaRapida .vrAcc a.wa{background:#15803d;color:#fff}
+#vistaRapida .vrAcc button.cob{flex:1;border:0;border-radius:8px;padding:9px 6px;font-size:14px;font-weight:bold;min-width:110px;background:#e8a33d;color:#fff;font-family:inherit}
+#vrCobro{position:fixed;inset:0;z-index:160;background:rgba(15,25,40,.5);display:flex;align-items:flex-end;justify-content:center}
+#vrCobro .caja{background:#fff;width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:16px 16px 22px;max-height:88vh;overflow:auto}
+#vrCobro h3{margin:0 0 4px;color:#1f3a5f;font-size:18px}#vrCobro .sub{color:#4a5568;font-size:13px;margin-bottom:10px}
+#vrCobro label.fa{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid #e5e9ef;font-size:15px}
+#vrCobro label.fa input{width:22px;height:22px}#vrCobro label.fa .i{margin-left:auto;font-weight:bold}
+#vrCobro .campos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+#vrCobro .campos label{font-size:12px;color:#4a5568;display:flex;flex-direction:column;gap:4px}
+#vrCobro .campos input,#vrCobro .campos select{font-size:16px;padding:8px;border:1px solid #c9d2df;border-radius:8px;font-family:inherit}
+#vrCobro .tot{font-size:17px;margin:6px 0 12px}#vrCobro .bts{display:flex;gap:10px}
+#vrCobro .bts button{flex:1;font-size:16px;padding:12px;border-radius:10px;border:0;font-weight:bold;font-family:inherit}
+#vrCobro .bts .no{background:#e3e8ef;color:#1f3a5f}#vrCobro .bts .si{background:#15803d;color:#fff}
 #vistaRapida .vrGrupo{font-size:12px;font-weight:bold;color:#4a5568;text-transform:none;margin:14px 2px 6px}
 #vistaRapida .vrRes{display:flex;gap:8px;margin-bottom:10px}
 #vistaRapida .vrRes div{flex:1;background:#fff;border-radius:10px;padding:8px 10px;font-size:12px;color:#4a5568}
@@ -43,10 +55,39 @@ html.vrAbierta, html.vrAbierta body{overflow:hidden;height:100%}
 @media (min-width:761px){#vistaRapida .vrCuerpo{max-width:720px;margin:0 auto;width:100%}}
 `;
 const vrTelLimpio = t => String(t || '').replace(/[^\d+]/g, '');
-function vrEnlaces(c) {
-  const t = vrTelLimpio(c && c.tel); if (!t) return '';
+function vrEnlaces(c, cobId) {
+  const t = vrTelLimpio(c && c.tel), cob = cobId ? `<button class="cob" data-cob="${esc(cobId)}">Cobrar</button>` : '';
+  if (!t) return cob ? `<div class="vrAcc">${cob}</div>` : '';
   const wa = t.startsWith('+') ? t.slice(1) : (t.startsWith('00') ? t.slice(2) : (t.length === 9 ? '34' + t : t));
-  return `<div class="vrAcc"><a class="tel" href="tel:${esc(t)}">Llamar ${esc(c.tel)}</a><a class="wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a></div>`;
+  return `<div class="vrAcc"><a class="tel" href="tel:${esc(t)}">Llamar ${esc(c.tel)}</a><a class="wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>${cob}</div>`;
+}
+// Facturas pendientes de un cliente (id real o «?nombre» si la factura no tiene cliente enlazado)
+const vrPendDe = id => vrPendientes().filter(f => id.startsWith('?') ? !f.clienteId && ('?' + (f.cli && f.cli.nombre)) === id : f.clienteId === id).sort((a, b) => a.fecha.localeCompare(b.fecha));
+function vrCobrar(id) {
+  const fs = vrPendDe(id); if (!fs.length) return;
+  const nombre = (cliente(fs[0].clienteId) || fs[0].cli || {}).nombre || '—', medios = [...new Set(fs.map(f => FORMAS[f.forma] ? FORMAS[f.forma].medio : ''))];
+  const capa = document.createElement('div'); capa.id = 'vrCobro';
+  capa.innerHTML = `<div class="caja"><h3>Cobrar a ${esc(nombre)}</h3><div class="sub">Marque las facturas que paga ahora.</div>
+    ${fs.map(f => `<label class="fa"><input type="checkbox" value="${f.id}" checked><span>${esc(f.codigo)} · ${vrUnidad(f.trastero)}<br><small>${mesNom(f.mes)} ${f.anio}</small></span><span class="i">${euros(f.total)}</span></label>`).join('')}
+    <div class="campos"><label>Fecha de cobro<input type="date" id="vcFecha" value="${hoyISO()}"></label>
+      <label>Medio de cobro<select id="vcMedio"><option value="">${medios.length === 1 ? 'Según forma de pago (' + esc(medios[0]) + ')' : 'Según la forma de pago'}</option><option>Efectivo</option><option>Transferencia</option><option>Domiciliación</option><option>Tarjeta</option></select></label></div>
+    <div class="tot" id="vcTot"></div>
+    <div class="bts"><button class="no" id="vcNo">Cancelar</button><button class="si" id="vcSi">Registrar cobro</button></div></div>`;
+  document.body.appendChild(capa);
+  const sel = () => [...capa.querySelectorAll('label.fa input:checked')].map(x => fs.find(f => f.id === x.value));
+  const tot = () => { const l = sel(); $('vcTot').innerHTML = `${l.length} ${l.length === 1 ? 'factura' : 'facturas'} · <b>${euros(l.reduce((s, f) => s + f.total, 0))}</b>`; $('vcSi').disabled = !l.length; };
+  capa.addEventListener('change', tot); tot();
+  $('vcNo').onclick = () => capa.remove();
+  capa.onclick = e => { if (e.target === capa) capa.remove(); };
+  $('vcSi').onclick = () => {
+    const l = sel(), fecha = $('vcFecha').value || hoyISO(), medio = $('vcMedio').value; if (!l.length) return;
+    const total = l.reduce((s, f) => s + f.total, 0);
+    const det = l.length === 1 ? `la factura ${l[0].codigo} de ${nombre} (${euros(total)})` : `estas ${l.length} facturas de ${nombre} (${euros(total)})`;
+    if (!confirmar(l.length === 1 ? `¿Se marca como pagada ${det}?\n\nPulse «Aceptar» para marcarla como pagada o «Cancelar» para no hacer nada.` : `¿Se marcan como pagadas ${det}?\n\nPulse «Aceptar» para marcarlas como pagadas o «Cancelar» para no hacer nada.`)) return;
+    l.forEach(f => { f.cobrada = true; f.fechaCobro = fecha; f.medio = medio || FORMAS[f.forma].medio; });
+    capa.remove(); cambios(); pintarVistaRapida();
+    if (typeof avisoFlotante === 'function') avisoFlotante(`Cobro registrado: ${euros(total)} de ${nombre}.`);
+  };
 }
 const vrUnidad = (n) => (tipoUnidad(CENTRO, n) === 'plaza' ? 'Plaza ' : 'Trastero ') + esc(n);
 const vrPendientes = () => datos.facturas.filter(f => !f.cobrada && !f.anulada && f.serie !== 'R');
@@ -89,7 +130,7 @@ function pintarVistaRapida() {
     h += D.pend.length ? D.pend.map(g => { const cl = cliente(g.id) || {}; const tr = [...new Set(g.fs.map(f => f.trastero).filter(Boolean))];
       return `<div class="vrTar"><div class="l1"><b>${esc(g.nombre)}</b><span class="imp" style="color:#b42318">${euros(g.total)}</span></div>
         <div class="l2">${tr.map(vrUnidad).join(', ')} · ${g.fs.length} ${g.fs.length === 1 ? 'factura' : 'facturas'}: ${g.fs.sort((a, b) => a.fecha.localeCompare(b.fecha)).map(vrPeriodo).join(' · ')}</div>
-        <div class="l2">Pendiente desde ${fmtF(g.primera)}${g.fs.some(f => f.devuelta) ? ' · <span class="etqv no">recibo devuelto</span>' : ''}</div>${vrEnlaces(cl)}</div>`; }).join('')
+        <div class="l2">Pendiente desde ${fmtF(g.primera)}${g.fs.some(f => f.devuelta) ? ' · <span class="etqv no">recibo devuelto</span>' : ''}</div>${vrEnlaces(cl, g.id)}</div>`; }).join('')
       : '<div class="vrVacio">Nadie debe nada. 👍</div>';
   } else {
     const q = vrTexto.trim().toLowerCase();
@@ -108,10 +149,11 @@ function pintarVistaRapida() {
         return `<div class="vrTar"><div class="l1"><b>${esc(c.nombre)}</b>${deu ? `<span class="etqv no">debe ${euros(deu)}</span>` : '<span class="etqv ok">al corriente</span>'}</div>
           ${ks.map(k => `<div class="l2">${vrUnidad(k.trastero)} · ${vigenteOFuturo(k) ? (k.fin ? 'baja el ' + fmtF(k.fin) : 'vigente') : 'dado de baja ' + fmtF(k.fin)} · ${euros(importes(k.forma, k.tarifa).total)} /mes · ${FORMAS[k.forma] ? FORMAS[k.forma].corto : ''}</div>`).join('') || '<div class="l2">Sin contratos en este centro</div>'}
           ${c.clave ? `<div class="l2">Clave de acceso: <b>${esc(c.clave)}</b></div>` : ''}
-          <div class="l2">${[c.nif, c.email].filter(Boolean).map(esc).join(' · ')}</div>${vrEnlaces(c)}</div>`; }).join('') : '<div class="vrVacio">No se ha encontrado ningún cliente.</div>';
+          <div class="l2">${[c.nif, c.email].filter(Boolean).map(esc).join(' · ')}</div>${vrEnlaces(c, deu ? c.id : '')}</div>`; }).join('') : '<div class="vrVacio">No se ha encontrado ningún cliente.</div>';
     }
   }
   const cu = v.querySelector('.vrCuerpo'), pos = cu.scrollTop; cu.innerHTML = h; cu.scrollTop = pos;
+  cu.onclick = e => { const b = e.target.closest('[data-cob]'); if (b) vrCobrar(b.dataset.cob); };
   const pv = $('vrPlano'); if (pv) pv.onclick = e => { const p = e.target.closest('polygon'); if (!p || !p.dataset.n) return;
     pv.querySelectorAll('.vrSel').forEach(x => x.classList.remove('vrSel')); p.classList.add('vrSel'); vrInfoTrastero(p.dataset.n); };
   const bus = $('vrBus'); if (bus) { bus.oninput = () => { vrTexto = bus.value; const p = bus.selectionStart; pintarVistaRapida(); const b2 = $('vrBus'); b2.focus(); try { b2.setSelectionRange(p, p); } catch (e) {} }; }
@@ -124,7 +166,7 @@ function vrInfoTrastero(n) {
   else { const cl = cliente(k.clienteId) || {}, deu = vrPendientes().filter(f => f.clienteId === k.clienteId).reduce((s, f) => s + f.total, 0);
     box.innerHTML = `<div class="vrTar"><div class="l1"><b>${vrUnidad(n)}</b>${deu ? `<span class="etqv no">debe ${euros(deu)}</span>` : '<span class="etqv ok">al corriente</span>'}</div>
       <div class="l2"><b>${esc(cl.nombre || '—')}</b></div><div class="l2">${FORMAS[k.forma] ? FORMAS[k.forma].corto : ''} · ${euros(importes(k.forma, k.tarifa).total)}/mes · desde ${fmtF(k.inicio)}${k.fin ? ' · <span class="etqv av">baja el ' + fmtF(k.fin) + '</span>' : ''}</div>
-      ${cl.clave ? `<div class="l2">Clave de acceso: <b>${esc(cl.clave)}</b></div>` : ''}${vrEnlaces(cl)}</div>`; }
+      ${cl.clave ? `<div class="l2">Clave de acceso: <b>${esc(cl.clave)}</b></div>` : ''}${vrEnlaces(cl, deu ? k.clienteId : "")}</div>`; }
   box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 const sumarDia = s => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + 1); return isoDe(d); };
