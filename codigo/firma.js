@@ -35,7 +35,7 @@ function firmarContrato(k) {
         <button class="btn sec" id="fiVer">Ver contrato</button></div>
       <p class="fiTxt">Firme con el dedo dentro del recuadro. Con su firma, el cliente acepta las condiciones particulares y generales del contrato.</p>
       <div class="fiZona"><canvas id="fiLienzo"></canvas><div class="fiLinea">Firma del cliente</div></div>
-      <div class="fiBot"><button class="btn sec" id="fiTP" style="margin-right:auto;display:none">Firmar con el trackpad</button><span id="fiTPinfo" class="fiTP"></span><button class="btn sec" id="fiCancelar">Cancelar</button><button class="btn sec" id="fiBorrar">Borrar</button><button class="btn" id="fiAceptar" disabled>Aceptar firma</button></div>
+      <div class="fiBot"><span id="fiTPinfo" class="fiTP"></span><button class="btn sec" id="fiCancelar">Cancelar</button><button class="btn sec" id="fiBorrar">Borrar</button><button class="btn" id="fiAceptar" disabled>Aceptar firma</button></div>
     </div>`;
     document.body.appendChild(capa); document.documentElement.classList.add('fiAbierta');
     const cv = $('fiLienzo'), ctx = cv.getContext('2d'); let trazos = 0, dibujando = false, ult = null;
@@ -76,7 +76,6 @@ function firmarContrato(k) {
     // En ordenador (ratón o tableta digitalizadora) la firma se abre a pantalla completa: así toda la tableta corresponde al recuadro
     const conPuntero = window.matchMedia && window.matchMedia('(pointer: fine)').matches && !('ontouchstart' in window);
     if (conPuntero && capa.requestFullscreen) capa.requestFullscreen().catch(() => { });
-    if (conPuntero) { const b = $('fiTP'); b.style.display = ''; b.onclick = () => { if (dibujando) fin(); modoTP = !modoTP; b.textContent = modoTP ? 'Volver al modo normal' : 'Firmar con el trackpad'; b.classList.toggle('ok', modoTP); infoTP(); }; }
     const cerrar = ok => { window.removeEventListener('resize', alRedim); document.removeEventListener('keydown', teclas); if (document.fullscreenElement === capa && document.exitFullscreen) document.exitFullscreen().catch(() => { });
       capa.remove(); document.documentElement.classList.remove('fiAbierta'); resolve(ok); };
     const teclas = e => { if (e.key === 'Enter' && !$('fiAceptar').disabled) { e.preventDefault(); $('fiAceptar').click(); } else if (e.key === 'Escape' && !document.fullscreenElement) $('fiCancelar').click(); };
