@@ -3379,7 +3379,7 @@ function firmarContrato(k) {
         <button class="btn sec" id="fiVer">Ver contrato</button></div>
       <p class="fiTxt">Firme con el dedo dentro del recuadro. Con su firma, el cliente acepta las condiciones particulares y generales del contrato.</p>
       <div class="fiZona"><canvas id="fiLienzo"></canvas><div class="fiLinea">Firma del cliente</div></div>
-      <div class="fiBot"><button class="btn sec" id="fiCancelar">Cancelar</button><button class="btn sec" id="fiBorrar">Borrar</button><button class="btn" id="fiAceptar" disabled>Aceptar firma</button></div>
+      <div class="fiBot"><button class="btn sec" id="fiTP" style="margin-right:auto;display:none">Firmar con el trackpad</button><span id="fiTPinfo" class="fiTP"></span><button class="btn sec" id="fiCancelar">Cancelar</button><button class="btn sec" id="fiBorrar">Borrar</button><button class="btn" id="fiAceptar" disabled>Aceptar firma</button></div>
     </div>`;
     document.body.appendChild(capa); document.documentElement.classList.add('fiAbierta');
     const cv = $('fiLienzo'), ctx = cv.getContext('2d'); let trazos = 0, dibujando = false, ult = null;
@@ -3399,19 +3399,29 @@ function firmarContrato(k) {
     };
     const empezar = e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) { }
       dibujando = true; ult = medio = pos(e); suave = null; ctx.beginPath(); ctx.arc(ult.x, ult.y, ctx.lineWidth / 2, 0, 7); ctx.fillStyle = '#0b1f4d'; ctx.fill(); };
-    cv.addEventListener('pointerdown', empezar);
+    // Modo trackpad: un toque empieza a trazar siguiendo el dedo (sin apretar) y otro toque lo para
+    let modoTP = false;
+    const infoTP = () => { $('fiTPinfo').textContent = !modoTP ? '' : dibujando ? '● Trazando: toque otra vez para levantar el lápiz' : 'Toque el trackpad para empezar a trazar'; capa.classList.toggle('fiTraz', modoTP && dibujando); };
+    cv.addEventListener('pointerdown', e => {
+      if (!modoTP) return empezar(e);
+      e.preventDefault(); if (dibujando) fin(); else { dibujando = true; ult = medio = pos(e); suave = null; } infoTP();
+    });
     cv.addEventListener('pointermove', e => {
+      if (modoTP) { if (dibujando) punto(pos(e)); return; }
       if (!dibujando) { if (e.pointerType !== 'touch' && (e.buttons & 1)) empezar(e); return; }
       e.preventDefault(); const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; (evs.length ? evs : [e]).forEach(x => punto(pos(x)));
     });
     const fin = () => { if (dibujando) { dibujando = false; if (ult && medio) { ctx.beginPath(); ctx.moveTo(medio.x, medio.y); ctx.lineTo(ult.x, ult.y); ctx.stroke(); } trazos++; $('fiAceptar').disabled = false; } };
-    cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin); cv.addEventListener('lostpointercapture', fin);
+    const finN = () => { if (!modoTP) fin(); };
+    cv.addEventListener('pointerup', finN); cv.addEventListener('pointercancel', finN); cv.addEventListener('lostpointercapture', finN);
+    cv.addEventListener('pointerleave', () => { if (modoTP && dibujando) { fin(); infoTP(); } });
     // En ordenador (ratón o tableta digitalizadora) la firma se abre a pantalla completa: así toda la tableta corresponde al recuadro
     const conPuntero = window.matchMedia && window.matchMedia('(pointer: fine)').matches && !('ontouchstart' in window);
     if (conPuntero && capa.requestFullscreen) capa.requestFullscreen().catch(() => { });
+    if (conPuntero) { const b = $('fiTP'); b.style.display = ''; b.onclick = () => { if (dibujando) fin(); modoTP = !modoTP; b.textContent = modoTP ? 'Volver al modo normal' : 'Firmar con el trackpad'; b.classList.toggle('ok', modoTP); infoTP(); }; }
     const cerrar = ok => { window.removeEventListener('resize', alRedim); if (document.fullscreenElement === capa && document.exitFullscreen) document.exitFullscreen().catch(() => { });
       capa.remove(); document.documentElement.classList.remove('fiAbierta'); resolve(ok); };
-    $('fiBorrar').onclick = ajustar;
+    $('fiBorrar').onclick = () => { dibujando = false; ajustar(); if (typeof infoTP === 'function') infoTP(); };
     $('fiCancelar').onclick = () => { if (!trazos || confirmar('¿Salir sin guardar la firma?')) cerrar(false); };
     $('fiVer').onclick = () => (document.fullscreenElement && document.exitFullscreen ? document.exitFullscreen().catch(() => { }) : Promise.resolve()).then(() => contratoPDF(k)).then(b => { const u = URL.createObjectURL(new Blob([b], { type: 'application/pdf' })); if (!window.open(u, '_blank')) guardarBytes(b, `Contrato ${k.codigo}.pdf`); });
     $('fiAceptar').onclick = () => {
@@ -3440,7 +3450,9 @@ const FI_CSS = `#capaFirma{position:fixed;inset:0;background:#e9edf3;z-index:900
 #capaFirma .fiZona{position:relative;flex:1;min-height:220px;border:2px dashed #9fb3c8;border-radius:12px;background:#fbfcfe}
 #capaFirma canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
 #capaFirma .fiLinea{position:absolute;left:8%;right:8%;bottom:22%;border-top:1px solid #9fb3c8;text-align:center;font-size:12px;color:#7b8794;padding-top:4px;pointer-events:none}
-#capaFirma .fiBot{display:flex;justify-content:flex-end;gap:10px}
+#capaFirma .fiBot{display:flex;justify-content:flex-end;align-items:center;gap:10px}
+#capaFirma .fiTP{font-size:14px;color:#b45309;font-weight:bold;margin-right:auto}
+#capaFirma.fiTraz .fiZona{border-color:#e8a33d;border-style:solid}
 #capaFirma .fiBot .btn{font-size:16px;padding:12px 22px}
 html.fiAbierta,html.fiAbierta body{overflow:hidden;overscroll-behavior:none}
 #capaFirma:fullscreen{padding:10px;background:#e9edf3}#capaFirma:fullscreen .fiCaja{max-width:none}`;
