@@ -133,7 +133,7 @@ function pintarVistaRapida() {
     h += D.pend.length ? D.pend.map(g => { const cl = cliente(g.id) || {}; const tr = [...new Set(g.fs.map(f => f.trastero).filter(Boolean))];
       return `<div class="vrTar"><div class="l1"><b>${esc(g.nombre)}</b><button class="debe" data-cob="${esc(g.id)}">Debe ${euros(g.total)}<small>Pulse para cobrar</small></button></div>
         <div class="l2">${tr.map(vrUnidad).join(', ')} · ${g.fs.length} ${g.fs.length === 1 ? 'factura' : 'facturas'}: ${g.fs.sort((a, b) => a.fecha.localeCompare(b.fecha)).map(vrPeriodo).join(' · ')}</div>
-        <div class="l2">Pendiente desde ${fmtF(g.primera)}${g.fs.some(f => f.devuelta) ? ' · <span class="etqv no">recibo devuelto</span>' : ''}</div>${vrEnlaces(cl, g.id)}</div>`; }).join('')
+        <div class="l2">Pendiente desde ${fmtF(g.primera)}${g.fs.some(f => f.devuelta) ? ' · <span class="etqv no">recibo devuelto</span>' : ''}</div>${vrEnlaces(cl)}</div>`; }).join('')
       : '<div class="vrVacio">Nadie debe nada. 👍</div>';
   } else {
     const q = vrTexto.trim().toLowerCase();
@@ -152,7 +152,7 @@ function pintarVistaRapida() {
         return `<div class="vrTar"><div class="l1"><b>${esc(c.nombre)}</b>${deu ? `<button class="debe" data-cob="${esc(c.id)}">Debe ${euros(deu)}<small>Pulse para cobrar</small></button>` : '<span class="etqv ok">al corriente</span>'}</div>
           ${ks.map(k => `<div class="l2">${vrUnidad(k.trastero)} · ${vigenteOFuturo(k) ? (k.fin ? 'baja el ' + fmtF(k.fin) : 'vigente') : 'dado de baja ' + fmtF(k.fin)} · ${euros(importes(k.forma, k.tarifa).total)} /mes · ${FORMAS[k.forma] ? FORMAS[k.forma].corto : ''}</div>`).join('') || '<div class="l2">Sin contratos en este centro</div>'}
           ${c.clave ? `<div class="l2">Clave de acceso: <b>${esc(c.clave)}</b></div>` : ''}
-          <div class="l2">${[c.nif, c.email].filter(Boolean).map(esc).join(' · ')}</div>${vrEnlaces(c, deu ? c.id : '')}</div>`; }).join('') : '<div class="vrVacio">No se ha encontrado ningún cliente.</div>';
+          <div class="l2">${[c.nif, c.email].filter(Boolean).map(esc).join(' · ')}</div>${vrEnlaces(c)}</div>`; }).join('') : '<div class="vrVacio">No se ha encontrado ningún cliente.</div>';
     }
   }
   const cu = v.querySelector('.vrCuerpo'), pos = cu.scrollTop; cu.innerHTML = h; cu.scrollTop = pos;
@@ -169,7 +169,7 @@ function vrInfoTrastero(n) {
   else { const cl = cliente(k.clienteId) || {}, deu = vrPendientes().filter(f => f.clienteId === k.clienteId).reduce((s, f) => s + f.total, 0);
     box.innerHTML = `<div class="vrTar"><div class="l1"><b>${vrUnidad(n)}</b>${deu ? `<button class="debe" data-cob="${esc(k.clienteId)}">Debe ${euros(deu)}<small>Pulse para cobrar</small></button>` : '<span class="etqv ok">al corriente</span>'}</div>
       <div class="l2"><b>${esc(cl.nombre || '—')}</b></div><div class="l2">${FORMAS[k.forma] ? FORMAS[k.forma].corto : ''} · ${euros(importes(k.forma, k.tarifa).total)}/mes · desde ${fmtF(k.inicio)}${k.fin ? ' · <span class="etqv av">baja el ' + fmtF(k.fin) + '</span>' : ''}</div>
-      ${cl.clave ? `<div class="l2">Clave de acceso: <b>${esc(cl.clave)}</b></div>` : ''}${vrEnlaces(cl, deu ? k.clienteId : "")}</div>`; }
+      ${cl.clave ? `<div class="l2">Clave de acceso: <b>${esc(cl.clave)}</b></div>` : ''}${vrEnlaces(cl)}</div>`; }
   box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 const sumarDia = s => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + 1); return isoDe(d); };
