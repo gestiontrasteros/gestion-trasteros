@@ -1474,7 +1474,9 @@ async function contratoPDF(k) { if (k.centro === 'SOLOMOTOS') return new Uint8Ar
 const guardarBytes = (bytes, nombre) => descargar(bytes, nombre, 'application/pdf');
 
 /* ================== EVENTOS ================== */
+const quitarCargando = () => { const c = document.getElementById('cargando'); if (c) c.remove(); };
 function pantallaCentros() {
+  quitarCargando();
   const capa = document.createElement('div'); capa.className = 'capa'; capa.style.background = '#1f3a5f'; capa.id = 'selCentro';
   if (nubeActiva()) return pantallaCentrosNube(capa);
   const tarj = centrosIniciales().map(c => { let d = null; try { d = leerGuardado(CLAVE_BASE + c.id); } catch (e) {}
@@ -1504,7 +1506,7 @@ async function iniciar() {
   maximizarVentana();
   if (nubeActiva()) {
     try { await pantallaLogin(); await cargarPermisos(); try { await sincronizarRecursos(); } catch (e) { console.warn('recursos', e); } await cargarCarpeta(); }
-    catch (e) { alert('No se pudo conectar con la nube: ' + (e.message || e) + '\n\nCompruebe la conexión a internet y vuelva a abrir el programa.'); return; }
+    catch (e) { quitarCargando(); alert('No se pudo conectar con la nube: ' + (e.message || e) + '\n\nCompruebe la conexión a internet y vuelva a abrir el programa.'); return; }
   }
   pantallaCentros();
 }
@@ -1518,6 +1520,7 @@ async function cambiarCentro() {
   pantallaCentros();
 }
 function arrancar(cid, yaCargado) {
+  quitarCargando();
   CENTRO = cid; CLAVE = CLAVE_BASE + cid;
   if (!yaCargado) cargar();
   $('centroActual').textContent = centroNom(cid) + (datos.empresa.nombre ? ' · ' + datos.empresa.nombre : '');

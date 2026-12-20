@@ -20,6 +20,7 @@ async function pantallaLogin() {
   const s = await sbCliente().auth.getSession();
   if (s.data && s.data.session) { yo = s.data.session.user; return; }
   await new Promise(res => {
+    quitarCargando();
     const capa = document.createElement('div'); capa.className = 'capa'; capa.style.background = '#1f3a5f'; capa.id = 'capaLogin';
     capa.innerHTML = `<img src="__LOGO_GRANDE__" alt="" class="marcaAgua"><form class="modal" id="fLogin" style="width:min(400px,94vw);text-align:center;position:relative;z-index:1">
       <img src="__ICONO__" alt="" style="width:96px;height:96px;margin:4px auto 0;display:block"><h3 style="font-size:20px">Gestión Trasteros</h3>
