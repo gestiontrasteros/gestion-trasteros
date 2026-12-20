@@ -18,4 +18,5 @@ create policy envios_ver on public.envios for select to authenticated using (pub
 drop policy if exists envios_crear on public.envios;
 create policy envios_crear on public.envios for insert to authenticated with check (public.puede(centro));
 grant select, insert on public.envios to authenticated;
+grant usage on sequence public.envios_id_seq to authenticated;
 revoke all on public.envios from anon;
