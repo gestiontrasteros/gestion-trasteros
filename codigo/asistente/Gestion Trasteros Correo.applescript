@@ -103,10 +103,19 @@ on enviarWhatsApp(lista)
 	end try
 	set enviados to 0
 	set fallos to {}
+	set portapapeles to ""
+	try
+		set portapapeles to (the clipboard as text)
+	end try
 	repeat with i from 0 to (total - 1)
 		set elem to (lista's objectAtIndex:i)
 		set nombre to ((elem's objectForKey:"nombre") as text)
 		set enlace to ((elem's objectForKey:"url") as text)
+		set texto to ""
+		try
+			set texto to ((elem's objectForKey:"texto") as text)
+		end try
+		if texto is "missing value" then set texto to ""
 		try
 			open location enlace
 			if i = 0 then
@@ -119,6 +128,15 @@ on enviarWhatsApp(lista)
 			tell application "System Events"
 				set delante to name of first application process whose frontmost is true
 				if delante is not "WhatsApp" then error "WhatsApp no estaba en primer plano"
+				if texto is not "" then
+					-- se escribe el mensaje pegándolo (WhatsApp del Mac a veces no rellena el texto del enlace)
+					keystroke "a" using command down
+					delay 0.2
+					set the clipboard to texto
+					delay 0.3
+					keystroke "v" using command down
+					delay 0.8
+				end if
 				key code 36
 			end tell
 			set enviados to enviados + 1
@@ -134,6 +152,9 @@ on enviarWhatsApp(lista)
 			end try
 		end if
 	end repeat
+	try
+		set the clipboard to portapapeles
+	end try
 	if (count of fallos) = 0 then
 		display notification ("Enviados " & enviados & " mensaje(s) de WhatsApp.") with title "Gestión Trasteros"
 	else
