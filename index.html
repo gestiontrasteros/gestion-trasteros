@@ -1136,7 +1136,7 @@ function guardarLocal() {
   catch (e) { alert('ATENCIÓN: no se han podido guardar los datos (' + e.message + '). Descargue una copia de seguridad.'); }
 }
 // Guarda y lanza la copia automática. Llamar SIEMPRE desde la acción del usuario (clic).
-function cambios() { const p = pedirPermisoCarpeta(); guardarLocal(); copiaAutomatica(p); refrescarTodo(); }
+function cambios() { limpiarTelefonos(); const p = pedirPermisoCarpeta(); guardarLocal(); copiaAutomatica(p); refrescarTodo(); }
 
 const centro = id => datos.centros.find(c => c.id === id);
 const centroNom = id => (centro(id) || {}).nombre || centroNomCat(id);
@@ -2035,7 +2035,24 @@ const waDatos = () => (datos.whatsapp = datos.whatsapp || { plantillas: [], envi
 const waPlantillas = () => [...WA_PLANTILLAS_DEF.filter(d => !waDatos().plantillas.some(p => p.id === d.id)), ...waDatos().plantillas];
 let waEnviados = {}; // envíos de esta sesión: clave → hora
 // Teléfono → formato internacional para WhatsApp. Devuelve '' si no es un móvil válido.
+// Teléfonos españoles: se guardan sin el prefijo +34 / 0034 (solo los 9 dígitos)
+function telSinPrefijo(t) {
+  const s = String(t == null ? '' : t).trim(); if (!s) return s;
+  const m = s.match(/^(?:\+|00)\s*34[\s.\-]*(.+)$/) || s.match(/^34[\s.\-]*([6789][\d\s.\-]{8,})$/);
+  if (!m) return s;
+  const d = m[1].replace(/[\s.\-]/g, '');
+  return /^[6789]\d{8}$/.test(d) ? d : s;
+}
+function limpiarTelefonos() {
+  let n = 0; const fix = (o, k) => { if (o && o[k]) { const v = telSinPrefijo(o[k]); if (v !== o[k]) { o[k] = v; n++; } } };
+  (datos.clientes || []).forEach(c => { fix(c, 'tel'); fix(c, 'tel2'); });
+  (datos.espera || []).forEach(x => fix(x, 'tel'));
+  return n;
+}
 function telWA(t) {
+  // si el campo tiene varios números («686… / 924…»), se usa el primer móvil válido
+  const partes = String(t || '').split(/[\/,;|]|\s{2,}| y | o /).map(x => x.trim()).filter(Boolean);
+  if (partes.length > 1) { for (const p of partes) { const r = telWA(p); if (r) return r; } return ''; }
   let d = String(t || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2);
   if (/^[67]\d{8}$/.test(d)) return '34' + d;
   if (/^34[67]\d{8}$/.test(d)) return d;
@@ -2942,6 +2959,7 @@ function arrancar(cid, yaCargado) {
       cambios(); pintarAjustes(); $('centroActual').textContent = centroNom(CENTRO) + (datos.empresa.nombre ? ' · ' + datos.empresa.nombre : ''); mensaje('msgBackup', 'Datos restaurados.'); } catch (err) { mensaje('msgBackup', 'No se pudo restaurar: ' + err.message, false); } e.target.value = ''; };
     r.readAsText(f); };
 
+  if (limpiarTelefonos()) cambios(); // quita el +34 de los teléfonos guardados
   arrancado = true;
   ['cliBuscar', 'facBuscar'].forEach(i => { if ($(i)) $(i).value = ''; });
   document.querySelector('#menu button[data-tab="inicio"]').click(); // empieza siempre en Inicio (también hace refrescarTodo)
@@ -3361,8 +3379,8 @@ const vrTelLimpio = t => String(t || '').replace(/[^\d+]/g, '');
 function vrEnlaces(c, cobId) {
   const t = vrTelLimpio(c && c.tel), cob = cobId ? `<button class="cob" data-cob="${esc(cobId)}">Cobrar</button>` : '';
   if (!t) return cob ? `<div class="vrAcc">${cob}</div>` : '';
-  const wa = t.startsWith('+') ? t.slice(1) : (t.startsWith('00') ? t.slice(2) : (t.length === 9 ? '34' + t : t));
-  return `<div class="vrAcc"><a class="tel" href="tel:${esc(t)}">Llamar ${esc(c.tel)}</a><a class="wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>${cob}</div>`;
+  const wa = movilDe(c);
+  return `<div class="vrAcc"><a class="tel" href="tel:${esc(t)}">Llamar ${esc(c.tel)}</a>${wa ? `<a class="wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${cob}</div>`;
 }
 // Facturas pendientes de un cliente (id real o «?nombre» si la factura no tiene cliente enlazado)
 const vrPendDe = id => vrPendientes().filter(f => id.startsWith('?') ? !f.clienteId && ('?' + (f.cli && f.cli.nombre)) === id : f.clienteId === id).sort((a, b) => a.fecha.localeCompare(b.fecha));

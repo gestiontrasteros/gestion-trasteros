@@ -61,8 +61,8 @@ const vrTelLimpio = t => String(t || '').replace(/[^\d+]/g, '');
 function vrEnlaces(c, cobId) {
   const t = vrTelLimpio(c && c.tel), cob = cobId ? `<button class="cob" data-cob="${esc(cobId)}">Cobrar</button>` : '';
   if (!t) return cob ? `<div class="vrAcc">${cob}</div>` : '';
-  const wa = t.startsWith('+') ? t.slice(1) : (t.startsWith('00') ? t.slice(2) : (t.length === 9 ? '34' + t : t));
-  return `<div class="vrAcc"><a class="tel" href="tel:${esc(t)}">Llamar ${esc(c.tel)}</a><a class="wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>${cob}</div>`;
+  const wa = movilDe(c);
+  return `<div class="vrAcc"><a class="tel" href="tel:${esc(t)}">Llamar ${esc(c.tel)}</a>${wa ? `<a class="wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${cob}</div>`;
 }
 // Facturas pendientes de un cliente (id real o «?nombre» si la factura no tiene cliente enlazado)
 const vrPendDe = id => vrPendientes().filter(f => id.startsWith('?') ? !f.clienteId && ('?' + (f.cli && f.cli.nombre)) === id : f.clienteId === id).sort((a, b) => a.fecha.localeCompare(b.fecha));
