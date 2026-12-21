@@ -1111,10 +1111,15 @@ async function waEnviarTodos() {
   if (!sel.length) return mensaje('msgWA', 'No hay destinatarios seleccionados pendientes de enviar.', false);
   if (/\[escriba aquí/i.test($('waTexto').value) && !confirmar('El mensaje todavía tiene el texto «[escriba aquí…]». ¿Enviarlo así?')) return;
   if (!confirmar(`Se van a ENVIAR AUTOMÁTICAMENTE ${sel.length} mensajes de WhatsApp (unos ${Math.max(1, Math.ceil(sel.length * 10 / 60))} minutos).\n\nMientras tanto no use el teclado ni el ratón del ordenador.\n\n¿Enviar ahora?`)) return;
-  const marca = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14), man = `Envio whatsapp ${marca}.json`;
-  descargar(JSON.stringify(sel.map(g => ({ nombre: g.nombre, url: waUrl(g) }))), man, 'application/json');
-  await espera(1500);
-  const a = document.createElement('a'); a.href = 'gestiontrasteros://whatsapp?manifiesto=' + encodeURIComponent(man); document.body.appendChild(a); a.click(); a.remove();
+  // La lista va dentro del enlace (ya no depende de la carpeta Descargas); si es muy larga, se usa el fichero como antes
+  const lista = JSON.stringify(sel.map(g => ({ nombre: g.nombre, url: waUrl(g) }))), dentro = 'gestiontrasteros://whatsapp?datos=' + encodeURIComponent(lista);
+  let enlace = dentro;
+  if (dentro.length > 60000) {
+    const marca = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14), man = `Envio whatsapp ${marca}.json`;
+    descargar(lista, man, 'application/json'); await espera(1500);
+    enlace = 'gestiontrasteros://whatsapp?manifiesto=' + encodeURIComponent(man);
+  }
+  const a = document.createElement('a'); a.href = enlace; document.body.appendChild(a); a.click(); a.remove();
   const hora = new Date().toTimeString().slice(0, 5); sel.forEach(g => waRegistrar(g, hora)); waEnCurso = false; guardarLocal(); pintarWA();
   mensaje('msgWA', `Enviando ${sel.length} mensaje(s) por WhatsApp… El Mac avisará al terminar. Si no ocurre nada, vuelva a instalar el «Asistente de correo» (carpeta «Asistente de correo»).`);
 }
