@@ -629,7 +629,7 @@ function refrescarFacturas() {
   $('tablaFacturas').querySelector('tbody').innerHTML = (lv.length ? lv.map(f =>
     `<tr class="${f.anulada ? 'gris' : ''}"><td><input type="checkbox" class="selFac" value="${f.id}"></td><td style="white-space:nowrap"><b>${esc(f.codigo)}</b></td><td>${fmtF(f.fecha)}</td><td>${esc(f.cli.nombre)}</td><td style="white-space:nowrap">${esc(f.cli.nif || '')}</td><td>${esc(centroNom(f.centro))} · ${etqU(f.centro, f.trastero)}</td><td>${mesNom(f.mes)} ${f.anio}</td><td>${FORMAS[f.forma] ? FORMAS[f.forma].corto : ''}</td>
      <td class="num">${euros(f.base)}</td><td class="num">${euros(f.cuota)}</td><td class="num"><b>${euros(f.total)}</b></td><td>${estadoFac(f)}</td>
-     <td class="acc"><button class="btn sec peq" data-a="imprimir" data-id="${f.id}">Imprimir</button>${pendienteSepa(f) ? ` <button class="btn sec peq" data-a="sepa" data-id="${f.id}">Fichero SEPA</button>` : ''}${f.serie !== 'R' && !f.anulada ? (f.cobrada ? ` <button class="btn sec peq" data-a="descobrar" data-id="${f.id}">Deshacer cobro</button>` : ` <button class="btn ok peq" data-a="cobrar" data-id="${f.id}">Cobrar</button>`) + ` <button class="btn peligro peq" data-a="rectificar" data-id="${f.id}">Anular</button>` : ''}</td></tr>`).join('') : '<tr><td colspan="13" style="text-align:center;color:#667;padding:18px">Ninguna factura cumple los filtros.</td></tr>');
+     <td class="acc"><button class="btn sec peq" data-a="imprimir" data-id="${f.id}">Imprimir</button>${pendienteSepa(f) ? ` <button class="btn sec peq" data-a="sepa" data-id="${f.id}">Fichero SEPA</button>` : ''}${f.serie !== 'R' && !f.anulada ? (f.cobrada ? ` <button class="btn sec peq" data-a="descobrar" data-id="${f.id}">Deshacer cobro</button>` : ` <button class="btn ok peq" data-a="cobrar" data-id="${f.id}">Cobrar</button>`) + ` <button class="btn peligro peq" data-a="rectificar" data-id="${f.id}">Anular</button>` : ''}${puedeCorregirImporte(f) ? ` <button class="btn sec peq" data-a="corregir" data-id="${f.id}" title="Factura importada de Trastertool con el importe mal">Corregir importe</button>` : ''}${puedeDeshacerRect(f) ? ` <button class="btn sec peq" data-a="deshacerRect" data-id="${f.id}" title="Borra esta rectificativa (la última de la serie) y vuelve a activar la factura anulada">Deshacer anulación</button>` : ''}</td></tr>`).join('') : '<tr><td colspan="13" style="text-align:center;color:#667;padding:18px">Ninguna factura cumple los filtros.</td></tr>');
 }
 const seleccionadas = () => [...document.querySelectorAll('.selFac:checked')].map(x => datos.facturas.find(f => f.id === x.value)).filter(Boolean);
 function cobrar(lista) {
@@ -647,6 +647,31 @@ function cobrar(lista) {
     lista.forEach(f => { f.cobrada = true; f.fechaCobro = o.fecha; f.medio = o.medio || FORMAS[f.forma].medio; });
     cambios(); mensaje('msgFac', `${lista.length} factura(s) marcadas como cobradas.`);
   }, { textoGuardar: 'Registrar cobro' });
+}
+// Correcciones de administrador (facturas importadas de Trastertool y rectificativas recién emitidas por error)
+const esAdminApp = () => typeof soyAdmin === 'undefined' || !nubeActiva() || soyAdmin;
+function puedeCorregirImporte(f) { return esAdminApp() && f.historica && f.serie !== 'R' && !f.anulada && !f.cobrada; }
+function puedeDeshacerRect(f) { return esAdminApp() && f.serie === 'R' && f.rectificaA && (datos.contadores[f.serie + '-' + f.anioNum] || 0) === f.numero; }
+function corregirImporte(f) {
+  const k = contrato(f.contratoId), prop = k ? tarifaMes(k, f.mes, f.anio) : f.total;
+  formulario(`Corregir el importe de ${f.codigo}`, [
+    { tipo: 'html', html: `<div class="nota" style="margin-top:0">Factura importada de Trastertool: ${esc(f.cli.nombre)} · ${esc(etqU(f.centro, f.trastero))} · ${mesNom(f.mes)} ${f.anio}.<br>Importe actual: <b>${euros(f.total)}</b> (base ${euros(f.base)} + IVA ${euros(f.cuota)}). Escriba el <b>total</b> correcto; la base, el IVA${FORMAS[f.forma].serie === 'D' ? ' y el descuento por pago en efectivo' : ''} se recalculan solos.</div>` },
+    { k: 'total', l: 'Total correcto (€)', tipo: 'number', req: true, col: 2 }
+  ], { total: prop }, (o, err) => {
+    const t = Number(String(o.total).replace(',', '.')); if (!(t > 0)) return err('Escriba un importe mayor que cero.'), false;
+    const im = importes(f.forma, t, f.ivaPct);
+    if (!confirmar(`¿Cambiar el importe de ${f.codigo} de ${euros(f.total)} a ${euros(im.total)}?`)) return false;
+    Object.assign(f, im); f.corregida = (f.corregida ? f.corregida + ' · ' : '') + `Importe corregido el ${fmtF(hoyISO())}`;
+    cambios(); mensaje('msgFac', `Factura ${f.codigo} corregida: ${euros(im.total)}.`);
+  }, { textoGuardar: 'Corregir importe' });
+}
+function deshacerRectificativa(r) {
+  const f = datos.facturas.find(x => x.codigo === r.rectificaA);
+  if (!confirmar(`Se va a BORRAR la rectificativa ${r.codigo} y la factura ${r.rectificaA} volverá a quedar activa.\n\nHágalo solo si la rectificativa se emitió por error y no se ha entregado al cliente ni se ha declarado.\n\n¿Continuar?`)) return;
+  datos.facturas = datos.facturas.filter(x => x.id !== r.id);
+  datos.contadores[r.serie + '-' + r.anioNum] = r.numero - 1;
+  if (f) { f.anulada = false; delete f.anuladaPor; }
+  cambios(); mensaje('msgFac', `Rectificativa ${r.codigo} borrada. ${r.rectificaA} vuelve a estar activa.`);
 }
 function rectificar(f) {
   formulario(`Anular la factura ${f.codigo} mediante factura rectificativa`, [
@@ -1757,7 +1782,7 @@ function arrancar(cid, yaCargado) {
     const th = e.target.closest('th[data-ord]'); if (!th) return;
     const k = th.dataset.ord; facOrden = facOrden.k !== k ? { k, dir: 1 } : facOrden.dir > 0 ? { k, dir: -1 } : { k: '', dir: 1 }; refrescarFacturas(); });
   $('tablaFacturas').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; const f = datos.facturas.find(x => x.id === b.dataset.id);
-    ({ imprimir: () => imprimirFacturas([f]), sepa: () => sepaSuelto(f, 'msgFac'), cobrar: () => cobrar([f]), rectificar: () => rectificar(f),
+    ({ imprimir: () => imprimirFacturas([f]), sepa: () => sepaSuelto(f, 'msgFac'), cobrar: () => cobrar([f]), rectificar: () => rectificar(f), corregir: () => corregirImporte(f), deshacerRect: () => deshacerRectificativa(f),
        descobrar: () => { if (confirmar(`¿Quitar la marca de cobrada a ${f.codigo}?`)) { f.cobrada = false; f.fechaCobro = ''; f.medio = ''; cambios(); } } })[b.dataset.a](); };
   $('btnCobrarSel').onclick = () => cobrar(seleccionadas());
   $('btnImpFacSel').onclick = () => imprimirFacturas(seleccionadas());
