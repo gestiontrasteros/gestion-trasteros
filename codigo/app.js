@@ -650,7 +650,7 @@ function cobrar(lista) {
 }
 // Correcciones de administrador (facturas importadas de Trastertool y rectificativas recién emitidas por error)
 const esAdminApp = () => typeof soyAdmin === 'undefined' || !nubeActiva() || soyAdmin;
-function puedeCorregirImporte(f) { return esAdminApp() && f.historica && f.serie !== 'R' && !f.anulada && !f.cobrada; }
+function puedeCorregirImporte(f) { return esAdminApp() && f.historica && f.serie !== 'R' && !f.anulada; }
 function puedeDeshacerRect(f) { return esAdminApp() && f.serie === 'R' && f.rectificaA && (datos.contadores[f.serie + '-' + f.anioNum] || 0) === f.numero; }
 function corregirImporte(f) {
   const k = contrato(f.contratoId), prop = k ? tarifaMes(k, f.mes, f.anio) : f.total;
