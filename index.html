@@ -1880,9 +1880,9 @@ function arqueo(f) {
     if (dia > '2100-01-01') return null;
   }
 }
-let cajaFecha = '';
+let cajaFecha = '', cajaDiaAbierto = '';
 function refrescarCaja() {
-  const c = cajaD(); if (!cajaFecha) cajaFecha = hoyISO(); $('cajaFecha').value = cajaFecha;
+  const c = cajaD(); if (!cajaFecha || cajaDiaAbierto !== hoyISO()) { cajaFecha = hoyISO(); cajaDiaAbierto = cajaFecha; } $('cajaFecha').value = cajaFecha; // al cambiar de día, la caja vuelve a hoy
   $('cajaSinApertura').classList.toggle('oculto', !!c.inicial); $('cajaContenido').classList.toggle('oculto', !c.inicial);
   if (!c.inicial) return;
   const a = arqueo(cajaFecha), [y, m, d] = cajaFecha.split('-').map(Number), dt = new Date(y, m - 1, d);
