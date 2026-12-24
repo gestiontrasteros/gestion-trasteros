@@ -591,6 +591,15 @@
     </div>
     <div id="msgBackup" class="msg"></div>
   </div>
+  <div class="panel">
+    <h2>Completar fichas de clientes</h2>
+    <p class="nota" style="margin-top:0">Carga un fichero «Completar fichas [centro].json» preparado a partir de los listados de clientes. Solo rellena los datos que estén <b>vacíos</b> en las fichas (email, dirección, teléfonos, IBAN, BIC, clave de acceso…); nunca cambia un dato ya escrito. Solo para administradores.</p>
+    <div class="fila">
+      <div class="aj"><button class="btn sec" id="btnCompletar">Completar fichas desde fichero…</button></div>
+      <input type="file" id="ficheroCompletar" accept=".json" class="oculto">
+    </div>
+    <div id="msgCompletar" class="msg"></div>
+  </div>
 </div>
 </section>
 </main>
