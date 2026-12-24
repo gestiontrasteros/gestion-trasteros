@@ -599,15 +599,6 @@
     </div>
     <div id="msgBackup" class="msg"></div>
   </div>
-  <div class="panel">
-    <h2>Completar fichas de clientes</h2>
-    <p class="nota" style="margin-top:0">Carga un fichero «Completar fichas [centro].json» preparado a partir de los listados de clientes. Solo rellena los datos que estén <b>vacíos</b> en las fichas (email, dirección, teléfonos, IBAN, BIC, clave de acceso…); nunca cambia un dato ya escrito. Solo para administradores.</p>
-    <div class="fila">
-      <div class="aj"><button class="btn sec" id="btnCompletar">Completar fichas desde fichero…</button></div>
-      <input type="file" id="ficheroCompletar" accept=".json" class="oculto">
-    </div>
-    <div id="msgCompletar" class="msg"></div>
-  </div>
 </div>
 </section>
 </main>
@@ -1158,19 +1149,6 @@ const hayPlazas = () => datos.centros.some(c => c.trasteros.some(t => tipoUnidad
 const UL = () => hayPlazas() ? 'Trastero / plaza' : 'Trastero';
 const etqU = (cid, n) => esc(n) + (tipoUnidad(cid, n) === 'plaza' ? ' <span class="etq D">Plaza</span>' : '');
 const cliente = id => datos.clientes.find(c => c.id === id);
-// Completar fichas: solo rellena campos vacíos. Busca la ficha por el código de Trastertool (en observaciones) o por NIF
-const CAMPOS_COMPLETAR = { nif: 'NIF', dir: 'Dirección', cp: 'Código postal', pob: 'Población', prov: 'Provincia', tel: 'Teléfono', tel2: 'Teléfono 2', email: 'Email', iban: 'IBAN', bic: 'BIC', clave: 'Clave de acceso' };
-function completarFichasPlan(lista) {
-  const normNif = x => String(x || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
-  const cambios = [], porCampo = {}, tocadas = new Set(), sinFicha = [];
-  lista.forEach(x => {
-    const c = (x.trt && datos.clientes.find(c => (c.obs || '').includes('Trastertool: ' + x.trt + '.'))) || (normNif(x.nif) && datos.clientes.find(c => normNif(c.nif) === normNif(x.nif)));
-    if (!c) { sinFicha.push(x.nombre || x.trt); return; }
-    Object.entries(x.campos || {}).forEach(([k, v]) => { v = String(v || '').trim();
-      if (CAMPOS_COMPLETAR[k] && v && !String(c[k] || '').trim()) { cambios.push([c, k, v]); porCampo[k] = (porCampo[k] || 0) + 1; tocadas.add(c.id); } });
-  });
-  return { cambios, porCampo, fichas: tocadas.size, sinFicha };
-}
 const contrato = id => datos.contratos.find(c => c.id === id);
 const ordenTr = (cid, n) => { const c = centro(cid); return c ? c.trasteros.findIndex(t => t.num === n) : 0; };
 const ordCentro = id => datos.centros.findIndex(c => c.id === id);
@@ -3009,19 +2987,6 @@ function arrancar(cid, yaCargado) {
       const empPrevia = datos.empresa; datos = Object.assign(datosVacios(), d);
       if (!(datos.empresa && datos.empresa.nombre) && empPrevia && empPrevia.nombre) datos.empresa = empPrevia; // conserva los datos de empresa ya rellenados
       cambios(); pintarAjustes(); $('centroActual').textContent = centroNom(CENTRO) + (datos.empresa.nombre ? ' · ' + datos.empresa.nombre : ''); mensaje('msgBackup', 'Datos restaurados.'); } catch (err) { mensaje('msgBackup', 'No se pudo restaurar: ' + err.message, false); } e.target.value = ''; };
-    r.readAsText(f); };
-
-  $('btnCompletar').onclick = () => { if (!esAdminApp()) return mensaje('msgCompletar', 'Solo un administrador puede completar las fichas.', false); $('ficheroCompletar').click(); };
-  $('ficheroCompletar').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader();
-    r.onload = () => { try { const d = JSON.parse(r.result); if (d.tipo !== 'completarFichas' || !Array.isArray(d.clientes)) throw new Error('no es un fichero para completar fichas');
-      if (d.centroId !== CENTRO) throw new Error(`ese fichero es del centro ${centroNomCat(d.centroId)} y está trabajando en ${centroNom(CENTRO)}. Cambie de centro`);
-      const plan = completarFichasPlan(d.clientes);
-      if (!plan.cambios.length) return mensaje('msgCompletar', `No hay nada que completar: las fichas ya tienen esos datos.${plan.sinFicha.length ? ' Sin ficha en el programa: ' + plan.sinFicha.join(', ') + '.' : ''}`);
-      const res = Object.entries(plan.porCampo).map(([k, n]) => `${CAMPOS_COMPLETAR[k]}: ${n}`).join('\n');
-      if (!confirmar(`Se completarán ${plan.fichas} fichas de clientes (solo datos vacíos):\n\n${res}\n\n¿Continuar?`)) return;
-      plan.cambios.forEach(([c, k, v]) => { c[k] = v; }); cambios();
-      mensaje('msgCompletar', `Fichas completadas: ${plan.fichas} (${Object.entries(plan.porCampo).map(([k, n]) => CAMPOS_COMPLETAR[k].toLowerCase() + ' ' + n).join(', ')}).${plan.sinFicha.length ? ' Sin ficha en el programa: ' + plan.sinFicha.join(', ') + '.' : ''}`);
-    } catch (err) { mensaje('msgCompletar', 'No se pudo completar: ' + err.message, false); } e.target.value = ''; };
     r.readAsText(f); };
 
   if (limpiarTelefonos()) cambios(); // quita el +34 de los teléfonos guardados
