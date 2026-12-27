@@ -497,9 +497,9 @@ function pagoAdelantado(k) {
     { k: 'n', l: 'Nº de meses', tipo: 'select', ops: Array.from({ length: 12 }, (_, i) => [i + 1, String(i + 1)]), col: 1 },
     { k: 'cobrar', l: 'Cobro', tipo: 'select', ops: [['si', 'Cobrado ahora'], ['no', 'Solo emitir (pendiente)']], col: 2 },
     { k: 'fecha', l: 'Fecha de factura y cobro', tipo: 'date', col: 2 },
-    { k: 'medio', l: 'Medio de cobro', tipo: 'select', ops: [['', 'Según la forma de pago'], ['Efectivo', 'Efectivo'], ['Transferencia', 'Transferencia'], ['Tarjeta', 'Tarjeta']], col: 2 },
+    { k: 'medio', l: 'Medio de cobro', tipo: 'select', ops: [['', 'Según la forma de pago del contrato'], ['Efectivo', 'Efectivo'], ['Domiciliación', 'Domiciliación'], ['Transferencia', 'Transferencia'], ['Tarjeta', 'Tarjeta']], col: 2 },
     { tipo: 'html', col: 6, html: '<div id="fm_adel" class="nota" style="margin:0"></div>' }
-  ], { mes: ini.mes, anio: ini.anio, n: 2, cobrar: 'si', fecha: hoyISO(), medio: '' }, (o, err) => {
+  ], { mes: ini.mes, anio: ini.anio, n: 2, cobrar: 'si', fecha: hoyISO(), medio: k ? FORMAS[k.forma].medio : '' }, (o, err) => {
     const kk = k || vig.find(x => o.con && o.con.endsWith('[' + x.codigo + ']')); if (!kk) return err('Elija el contrato de la lista.'), false;
     const r = emitirAdelanto(kk, Number(o.mes), Number(o.anio), Number(o.n), o.fecha, o.cobrar === 'si', o.medio); if (r.err) return err(r.err), false;
     mensaje('msgFac', `Pago adelantado de ${kk.trastero}: ${r.todas.length} mes(es) (${r.per}) por ${euros(r.tot)}${o.cobrar === 'si' ? ', cobrado' : ''}.`);
@@ -639,10 +639,11 @@ function cobrar(lista) {
   const formas = [...new Set(lista.map(f => FORMAS[f.forma].medio))];
   formulario(`Registrar cobro de ${lista.length} factura(s) · ${euros(total)}`, [
     { k: 'fecha', l: 'Fecha de cobro', tipo: 'date', req: true, col: 2 },
-    { k: 'medio', l: 'Medio de cobro', tipo: 'select', ops: [['', formas.length === 1 ? 'Según forma de pago (' + formas[0] + ')' : 'Según la forma de pago de cada factura'], ['Efectivo', 'Efectivo'], ['Domiciliación', 'Domiciliación'], ['Transferencia', 'Transferencia'], ['Tarjeta', 'Tarjeta']], col: 3 }
-  ], { fecha: hoyISO() }, (o) => {
+    { k: 'medio', l: 'Medio de cobro (así quedará registrado; solo el efectivo entra en la caja)', tipo: 'select', ops: [...(formas.length === 1 ? [] : [['', 'Según la forma de pago de cada factura (' + formas.join(' / ') + ')']]), ['Efectivo', 'Efectivo'], ['Domiciliación', 'Domiciliación'], ['Transferencia', 'Transferencia'], ['Tarjeta', 'Tarjeta']], col: 6 }
+  ], { fecha: hoyISO(), medio: formas.length === 1 ? formas[0] : '' }, (o) => {
     const det = lista.length === 1 ? `la factura ${lista[0].codigo} de ${lista[0].cli.nombre} (${euros(lista[0].total)})` : `estas ${lista.length} facturas (${euros(total)})`;
-    if (!confirmar(`¿Se marca como pagada ${det}?\n\nPulse «Aceptar» para marcarla como pagada o «Cancelar» para no hacer nada.`)) return false;
+    const medTxt = o.medio ? `en ${o.medio.toUpperCase()}` : 'según la forma de pago de cada factura (' + formas.join(' / ') + ')';
+    if (!confirmar(`¿Se marca como pagada ${det}, cobrada ${medTxt}${o.medio === 'Efectivo' ? ' (entra en la caja)' : o.medio ? ' (no entra en la caja)' : ''}?\n\nPulse «Aceptar» para marcarla como pagada o «Cancelar» para no hacer nada.`)) return false;
     const efec = lista.filter(f => (o.medio || FORMAS[f.forma].medio) === 'Efectivo');
     lista.forEach(f => { f.cobrada = true; f.fechaCobro = o.fecha; f.medio = o.medio || FORMAS[f.forma].medio; });
     cambios(); mensaje('msgFac', `${lista.length} factura(s) marcadas como cobradas.`);
