@@ -48,11 +48,11 @@
   #tablaArqueo th { position: static; }
   .pestFac .btn { font-size: 14px; padding: 8px 16px; }
   .pestFac .btn.activa { background: #1f3a5f; color: #fff; border-color: #1f3a5f; }
-  #tablaFacturas th.ordenable { cursor: pointer; user-select: none; white-space: nowrap; }
-  #tablaFacturas th.ordenable:hover, #tablaFacturas th.activo { color: #1f3a5f; }
-  #tablaFacturas th .flecha { font-size: 10px; color: #9aa5b4; margin-left: 2px; } #tablaFacturas th.activo .flecha { color: #1f3a5f; }
-  #tablaFacturas tr.filtros th { position: static; padding-top: 0; text-transform: none; }
-  #tablaFacturas tr.filtros input { width: 100%; min-width: 54px; box-sizing: border-box; font-size: 12px; padding: 4px 6px; border: 1px solid #cfd7e3; border-radius: 6px; font-weight: normal; }
+  .tablaFil th.ordenable { cursor: pointer; user-select: none; white-space: nowrap; }
+  .tablaFil th.ordenable:hover, .tablaFil th.activo { color: #1f3a5f; }
+  .tablaFil th .flecha { font-size: 10px; color: #9aa5b4; margin-left: 2px; } .tablaFil th.activo .flecha { color: #1f3a5f; }
+  .tablaFil tr.filtros th { position: static; padding-top: 0; text-transform: none; }
+  .tablaFil tr.filtros input { width: 100%; min-width: 54px; box-sizing: border-box; font-size: 12px; padding: 4px 6px; border: 1px solid #cfd7e3; border-radius: 6px; font-weight: normal; }
   @media (max-width: 760px) { th { position: static; } }
   td.num, th.num { text-align: right; white-space: nowrap; }
   td.acc { text-align: right; white-space: nowrap; }
@@ -214,7 +214,7 @@
       <div class="aj"><button class="btn sec" id="btnDupClientes">Revisar duplicados</button></div>
     </div>
     <div class="nota" id="cliCuenta"></div>
-    <div class="tabla-cont" style="margin-top:8px"><table id="tablaClientes"></table></div>
+    <div class="tabla-cont" style="margin-top:8px"><table id="tablaClientes" class="tablaFil"></table></div>
   </div>
 </section>
 
@@ -305,7 +305,7 @@
       <div class="aj"><button class="btn" id="btnNuevoContrato">+ Nuevo contrato</button></div>
     </div>
     <div class="nota" id="conCuenta"></div>
-    <div class="tabla-cont" style="margin-top:8px"><table id="tablaContratos"></table></div>
+    <div class="tabla-cont" style="margin-top:8px"><table id="tablaContratos" class="tablaFil"></table></div>
   </div>
 </section>
 
@@ -334,7 +334,7 @@
     </div>
     <div id="facTotales" class="nota"></div>
     <div id="msgFac" class="msg"></div>
-    <div class="tabla-cont" style="margin-top:8px"><table id="tablaFacturas"></table></div>
+    <div class="tabla-cont" style="margin-top:8px"><table id="tablaFacturas" class="tablaFil"></table></div>
   </div>
 </div>
   <div class="panel ancla subfac oculto" id="bloqueAdelanto">
@@ -1285,11 +1285,12 @@ function refrescarClientes() {
   if (fil === 'act') l = l.filter(x => x.act.length); if (fil === 'sin') l = l.filter(x => !x.act.length);
   if (q) l = l.filter(({ c }) => [c.nombre, c.nif, c.tel, c.tel2, c.codigo, c.email].join(' ').toLowerCase().includes(q));
   l.sort((a, b) => a.c.nombre.localeCompare(b.c.nombre));
-  $('cliCuenta').textContent = `${l.length} clientes`;
-  $('tablaClientes').innerHTML = '<tr><th>Código</th><th>Cliente</th><th>NIF</th><th>Teléfono</th><th>' + (hayPlazas() ? 'Trasteros / plazas' : 'Trasteros') + ' vigentes</th><th>Pago</th><th></th></tr>' + l.map(({ c, act }) =>
+  const nSup = l.length; l = filtrarOrdenarLista(LISTA_CLI, l);
+  $('cliCuenta').innerHTML = `${l.length} clientes` + (l.length !== nSup ? ` · <i>filtrado por columnas (${nSup} sin esos filtros)</i>` : '');
+  pintarLista(LISTA_CLI, l.map(({ c, act }) =>
     `<tr><td>${esc(c.codigo)}</td><td><b>${esc(c.nombre)}</b></td><td>${esc(c.nif)}</td><td>${esc(c.tel)}</td>
-     <td>${act.map(k => esc(centroNom(k.centro) + ' ' + k.trastero)).join(', ')}</td><td>${[...new Set(act.map(k => FORMAS[k.forma].corto))].join(', ')}</td>
-     <td class="acc"><button class="btn sec peq" data-a="ficha" data-id="${c.id}">Ficha</button> <button class="btn sec peq" data-a="editar" data-id="${c.id}">Editar</button> <button class="btn sec peq" data-a="contrato" data-id="${c.id}">+ Contrato</button>${contratosDe(c.id).length ? '' : ` <button class="btn peligro peq" data-a="borrar" data-id="${c.id}">Borrar</button>`}</td></tr>`).join('');
+     <td>${esc(trasterosTxt(act))}</td><td>${pagosTxt(act)}</td>
+     <td class="acc"><button class="btn sec peq" data-a="ficha" data-id="${c.id}">Ficha</button> <button class="btn sec peq" data-a="editar" data-id="${c.id}">Editar</button> <button class="btn sec peq" data-a="contrato" data-id="${c.id}">+ Contrato</button>${contratosDe(c.id).length ? '' : ` <button class="btn peligro peq" data-a="borrar" data-id="${c.id}">Borrar</button>`}</td></tr>`).join(''), 'Ningún cliente cumple los filtros.');
 }
 
 /* ---------------- TRASTEROS ---------------- */
@@ -1392,14 +1393,15 @@ function refrescarContratos() {
   if (q) l = l.filter(k => [k.codigo, k.trastero, (cliente(k.clienteId) || {}).nombre].join(' ').toLowerCase().includes(q));
   const numK = k => parseInt(String(k.codigo || '').replace(/\D/g, ''), 10) || 0;
   l.sort((a, b) => (b.inicio || '').localeCompare(a.inicio || '') || numK(b) - numK(a));
+  const nSup = l.length; l = filtrarOrdenarLista(LISTA_CON, l);
   const tot = l.filter(k => vigenteOFuturo(k)).reduce((s, k) => s + importes(k.forma, k.tarifa).total, 0);
-  $('conCuenta').textContent = `${l.length} contratos · importe mensual de los vigentes: ${euros(tot)}`;
-  $('tablaContratos').innerHTML = '<tr><th>Contrato</th><th>Centro</th><th>' + UL() + '</th><th>Cliente</th><th>Forma de pago</th><th class="num">Tarifa</th><th class="num">Paga/mes</th><th>Firma</th><th>Inicio</th><th>Fin</th><th></th></tr>' + l.map(k => {
+  $('conCuenta').innerHTML = `${l.length} contratos · importe mensual de los vigentes: ${euros(tot)}` + (l.length !== nSup ? ` · <i>filtrado por columnas (${nSup} sin esos filtros)</i>` : '');
+  pintarLista(LISTA_CON, l.map(k => {
     const c = cliente(k.clienteId) || {}, i = importes(k.forma, k.tarifa), vig = vigenteOFuturo(k);
     return `<tr class="${vig ? '' : 'gris'}"><td>${esc(k.codigo)}</td><td>${esc(centroNom(k.centro))}</td><td><b>${etqU(k.centro, k.trastero)}</b></td><td><a href="#" data-a="ficha" data-id="${c.id}">${esc(c.nombre)}</a></td>
       <td><span class="etq ${FORMAS[k.forma].serie}">${FORMAS[k.forma].serie}</span> ${FORMAS[k.forma].corto}</td><td class="num">${euros(i.tarifa)}</td><td class="num"><b>${euros(i.total)}</b></td><td>${fmtF(k.firma)}</td><td>${fmtF(k.inicio)}</td><td>${fmtF(k.fin)}</td>
       <td class="acc">${k.contratoEnviado ? `<span class="etq cob" title="Enviado a ${esc(k.contratoEnviado.email)}">Enviado ${fmtF(k.contratoEnviado.fecha).slice(0, 5)}</span> ` : ''}${k.firmaCliente ? `<span class="etq cob" title="Firmado por el cliente el ${fmtF(k.firmaCliente.fecha.slice(0, 10))}">Firmado</span> ` : ''}<button class="btn ${k.firmaCliente ? 'sec' : 'ok'} peq" data-a="firmar" data-id="${k.id}">${k.firmaCliente ? 'Volver a firmar' : 'Firmar contrato'}</button> <button class="btn sec peq" data-a="pdf" data-id="${k.id}">Contrato PDF</button> <button class="btn sec peq" data-a="email" data-id="${k.id}">Enviar por email</button> <button class="btn sec peq" data-a="editar" data-id="${k.id}">Editar</button>${vig ? ` <button class="btn ok peq" data-a="adelanto" data-id="${k.id}" title="El cliente paga ahora uno o varios meses siguientes">Facturar por adelantado</button> <button class="btn sec peq" data-a="facturar" data-id="${k.id}">${!datos.facturas.some(f => f.contratoId === k.id && f.serie !== 'R' && !f.anulada) && k.inicio >= iso(new Date().getFullYear(), new Date().getMonth() - 1, 1) ? 'Facturar alta' : 'Facturar mes'}</button> <button class="btn peligro peq" data-a="baja" data-id="${k.id}">Baja</button>` : ''}</td></tr>`;
-  }).join('');
+  }).join(''), 'Ningún contrato cumple los filtros.');
 }
 
 /* ---------------- FACTURACIÓN ---------------- */
@@ -1661,6 +1663,58 @@ function filtrarOrdenarFac(l) {
   const c = COLS_FAC.find(x => x.k === facOrden.k);
   if (c) r = r.slice().sort((a, b) => { const x = c.o(a), y = c.o(b); return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'es', { numeric: true })) * facOrden.dir; });
   return r;
+}
+
+/* La misma cabecera para otras listas (clientes, contratos): ordenar y filtrar por cada columna */
+const listaCol = (tabla, refrescar, cols) => ({ tabla, refrescar, cols, orden: { k: '', dir: 1 }, filtros: {} });
+const LISTA_CLI = listaCol('tablaClientes', () => refrescarClientes(), [
+  { k: 'cod', t: 'Código', v: x => x.c.codigo },
+  { k: 'cli', t: 'Cliente', v: x => x.c.nombre, o: x => normTxt(x.c.nombre) },
+  { k: 'nif', t: 'DNI/NIF', v: x => x.c.nif, o: x => normTxt(x.c.nif) },
+  { k: 'tel', t: 'Teléfono', v: x => (x.c.tel || '') + ' ' + String(x.c.tel || '').replace(/\s/g, ''), o: x => String(x.c.tel || '').replace(/\s/g, '') },
+  { k: 'tr', t: () => (hayPlazas() ? 'Trasteros / plazas' : 'Trasteros') + ' vigentes', v: x => trasterosTxt(x.act) },
+  { k: 'pago', t: 'Pago', v: x => pagosTxt(x.act) }
+]);
+const LISTA_CON = listaCol('tablaContratos', () => refrescarContratos(), [
+  { k: 'cod', t: 'Contrato', v: k => k.codigo },
+  { k: 'centro', t: 'Centro', v: k => centroNom(k.centro) },
+  { k: 'tr', t: () => UL(), v: k => sinEtiquetas(etqU(k.centro, k.trastero)), o: k => k.trastero },
+  { k: 'cli', t: 'Cliente', v: k => (cliente(k.clienteId) || {}).nombre, o: k => normTxt((cliente(k.clienteId) || {}).nombre) },
+  { k: 'pago', t: 'Forma de pago', v: k => FORMAS[k.forma].serie + ' ' + FORMAS[k.forma].corto },
+  { k: 'tarifa', t: 'Tarifa', n: 1, v: k => importes(k.forma, k.tarifa).tarifa },
+  { k: 'total', t: 'Paga/mes', n: 1, v: k => importes(k.forma, k.tarifa).total },
+  { k: 'firma', t: 'Firma', v: k => fmtF(k.firma), o: k => k.firma },
+  { k: 'inicio', t: 'Inicio', v: k => fmtF(k.inicio), o: k => k.inicio },
+  { k: 'fin', t: 'Fin', v: k => fmtF(k.fin), o: k => k.fin }
+]);
+const trasterosTxt = act => act.map(k => centroNom(k.centro) + ' ' + k.trastero).join(', ');
+const pagosTxt = act => [...new Set(act.map(k => FORMAS[k.forma].corto))].join(', ');
+function filtrarOrdenarLista(L, l) {
+  const act = L.cols.filter(c => (L.filtros[c.k] || '').trim());
+  let r = act.length ? l.filter(x => act.every(c => { const q = normTxt(L.filtros[c.k].trim()); return c.n ? cumpleNum(c.v(x), q) : normTxt(c.v(x)).includes(q); })) : l;
+  const c = L.cols.find(x => x.k === L.orden.k), val = c && (c.o || c.v), vacio = x => x == null || x === '';
+  if (c) r = r.slice().sort((a, b) => { const x = val(a), y = val(b);
+    if (vacio(x) || vacio(y)) return vacio(x) - vacio(y); // los vacíos, siempre al final
+    return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'es', { numeric: true })) * L.orden.dir; });
+  return r;
+}
+// Pinta las filas sin rehacer la cabecera, para no perder el cursor al escribir en un filtro
+function pintarLista(L, filas, vacio) {
+  const t = $(L.tabla), tit = L.cols.map(c => typeof c.t === 'function' ? c.t() : c.t), cab = t.querySelector('thead');
+  if (!cab || cab.dataset.tit !== tit.join('|')) t.innerHTML = `<thead data-tit="${esc(tit.join('|'))}"><tr>${L.cols.map((c, i) => `<th class="ordenable${c.n ? ' num' : ''}" data-ord="${c.k}" title="Pulse para ordenar">${esc(tit[i])} <span class="flecha"></span></th>`).join('')}<th></th></tr>
+    <tr class="filtros">${L.cols.map(c => `<th><input data-fil="${c.k}" value="${esc(L.filtros[c.k] || '')}" title="${c.n ? 'Escriba un importe o use &gt;, &lt;, = (ej.: &gt;50)' : 'Escriba para filtrar'}" autocomplete="off"></th>`).join('')}<th><button class="btn sec peq" data-limpiar title="Quitar filtros y orden">✕</button></th></tr></thead><tbody></tbody>`;
+  t.querySelectorAll('th[data-ord]').forEach(th => { const on = th.dataset.ord === L.orden.k; th.classList.toggle('activo', on); th.querySelector('.flecha').textContent = on ? (L.orden.dir > 0 ? '▲' : '▼') : '⇅'; });
+  t.querySelector('tbody').innerHTML = filas || `<tr><td colspan="${L.cols.length + 1}" style="text-align:center;color:#667;padding:18px">${vacio}</td></tr>`;
+}
+function limpiarLista(L) { L.filtros = {}; L.orden = { k: '', dir: 1 }; $(L.tabla).querySelectorAll('[data-fil]').forEach(i => i.value = ''); }
+function activarLista(L) {
+  const t = $(L.tabla); let espera;
+  t.addEventListener('input', e => { const i = e.target.closest('[data-fil]'); if (!i) return; L.filtros[i.dataset.fil] = i.value; clearTimeout(espera); espera = setTimeout(L.refrescar, 180); });
+  t.addEventListener('click', e => {
+    if (e.target.closest('[data-limpiar]')) { limpiarLista(L); return L.refrescar(); }
+    const th = e.target.closest('th[data-ord]'); if (!th) return; const k = th.dataset.ord;
+    if (L.orden.k !== k) L.orden = { k, dir: 1 }; else if (L.orden.dir > 0) L.orden = { k, dir: -1 }; else L.orden = { k: '', dir: 1 };
+    L.refrescar(); });
 }
 function refrescarFacturas() {
   const l = facturasFiltradas();
@@ -2772,6 +2826,7 @@ function arrancar(cid, yaCargado) {
     document.querySelectorAll('main > section').forEach(s => s.classList.toggle('oculto', s.id !== 'tab-' + pestana)); refrescarTodo(); window.scrollTo(0, 0); };
 
   // Clientes
+  if (!arrancado) activarLista(LISTA_CLI); // una sola vez, aunque se cambie de centro
   $('cliBuscar').oninput = refrescarClientes; $('cliFiltro').onchange = refrescarClientes;
   $('btnNuevoCliente').onclick = () => formCliente();
   $('tablaClientes').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; const c = cliente(b.dataset.id);
@@ -2795,6 +2850,7 @@ function arrancar(cid, yaCargado) {
       if (!n) return err('No se ha encontrado ningún trastero con esos números.'), false; cambios(); alert(`Tarifa asignada a ${n} trasteros. (No cambia la tarifa de los contratos ya firmados.)`); }); };
 
   // Contratos
+  if (!arrancado) activarLista(LISTA_CON);
   ['conCentro', 'conEstado', 'conTipo'].forEach(i => $(i).onchange = refrescarContratos); $('conBuscar').oninput = refrescarContratos;
   $('btnNuevoContrato').onclick = () => formContrato();
   $('tablaContratos').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; e.preventDefault();
@@ -2824,8 +2880,8 @@ function arrancar(cid, yaCargado) {
   // Facturas
   ['facMes', 'facSerie', 'facCentro', 'facCobro'].forEach(i => $(i).onchange = refrescarFacturas); $('facAnio').onchange = refrescarFacturas; $('facBuscar').oninput = refrescarFacturas;
   $('facTodas').onchange = () => document.querySelectorAll('.selFac').forEach(x => x.checked = $('facTodas').checked);
-  $('tablaFacturas').addEventListener('input', e => { const i = e.target.closest('[data-fil]'); if (!i) return; facFiltros[i.dataset.fil] = i.value; clearTimeout(window._tFil); window._tFil = setTimeout(refrescarFacturas, 180); });
-  $('tablaFacturas').addEventListener('click', e => {
+  if (!arrancado) $('tablaFacturas').addEventListener('input', e => { const i = e.target.closest('[data-fil]'); if (!i) return; facFiltros[i.dataset.fil] = i.value; clearTimeout(window._tFil); window._tFil = setTimeout(refrescarFacturas, 180); });
+  if (!arrancado) $('tablaFacturas').addEventListener('click', e => {
     if (e.target.closest('#facLimpiarFil')) { Object.keys(facFiltros).forEach(k => delete facFiltros[k]); facOrden = { k: '', dir: 1 }; $('tablaFacturas').querySelectorAll('[data-fil]').forEach(i => i.value = ''); return refrescarFacturas(); }
     const th = e.target.closest('th[data-ord]'); if (!th) return;
     const k = th.dataset.ord; facOrden = facOrden.k !== k ? { k, dir: 1 } : facOrden.dir > 0 ? { k, dir: -1 } : { k: '', dir: 1 }; refrescarFacturas(); });
@@ -2993,6 +3049,7 @@ function arrancar(cid, yaCargado) {
   if (limpiarTelefonos()) cambios(); // quita el +34 de los teléfonos guardados
   arrancado = true;
   ['cliBuscar', 'facBuscar'].forEach(i => { if ($(i)) $(i).value = ''; });
+  limpiarLista(LISTA_CLI); limpiarLista(LISTA_CON);
   document.querySelector('#menu button[data-tab="inicio"]').click(); // empieza siempre en Inicio (también hace refrescarTodo)
   cargarCarpeta().then(estadoCarpeta);
   if (esMovil()) abrirVistaRapida('libres'); // en el móvil se abre la consulta rápida

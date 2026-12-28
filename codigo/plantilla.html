@@ -40,11 +40,11 @@
   #tablaArqueo th { position: static; }
   .pestFac .btn { font-size: 14px; padding: 8px 16px; }
   .pestFac .btn.activa { background: #1f3a5f; color: #fff; border-color: #1f3a5f; }
-  #tablaFacturas th.ordenable { cursor: pointer; user-select: none; white-space: nowrap; }
-  #tablaFacturas th.ordenable:hover, #tablaFacturas th.activo { color: #1f3a5f; }
-  #tablaFacturas th .flecha { font-size: 10px; color: #9aa5b4; margin-left: 2px; } #tablaFacturas th.activo .flecha { color: #1f3a5f; }
-  #tablaFacturas tr.filtros th { position: static; padding-top: 0; text-transform: none; }
-  #tablaFacturas tr.filtros input { width: 100%; min-width: 54px; box-sizing: border-box; font-size: 12px; padding: 4px 6px; border: 1px solid #cfd7e3; border-radius: 6px; font-weight: normal; }
+  .tablaFil th.ordenable { cursor: pointer; user-select: none; white-space: nowrap; }
+  .tablaFil th.ordenable:hover, .tablaFil th.activo { color: #1f3a5f; }
+  .tablaFil th .flecha { font-size: 10px; color: #9aa5b4; margin-left: 2px; } .tablaFil th.activo .flecha { color: #1f3a5f; }
+  .tablaFil tr.filtros th { position: static; padding-top: 0; text-transform: none; }
+  .tablaFil tr.filtros input { width: 100%; min-width: 54px; box-sizing: border-box; font-size: 12px; padding: 4px 6px; border: 1px solid #cfd7e3; border-radius: 6px; font-weight: normal; }
   @media (max-width: 760px) { th { position: static; } }
   td.num, th.num { text-align: right; white-space: nowrap; }
   td.acc { text-align: right; white-space: nowrap; }
@@ -206,7 +206,7 @@
       <div class="aj"><button class="btn sec" id="btnDupClientes">Revisar duplicados</button></div>
     </div>
     <div class="nota" id="cliCuenta"></div>
-    <div class="tabla-cont" style="margin-top:8px"><table id="tablaClientes"></table></div>
+    <div class="tabla-cont" style="margin-top:8px"><table id="tablaClientes" class="tablaFil"></table></div>
   </div>
 </section>
 
@@ -297,7 +297,7 @@
       <div class="aj"><button class="btn" id="btnNuevoContrato">+ Nuevo contrato</button></div>
     </div>
     <div class="nota" id="conCuenta"></div>
-    <div class="tabla-cont" style="margin-top:8px"><table id="tablaContratos"></table></div>
+    <div class="tabla-cont" style="margin-top:8px"><table id="tablaContratos" class="tablaFil"></table></div>
   </div>
 </section>
 
@@ -326,7 +326,7 @@
     </div>
     <div id="facTotales" class="nota"></div>
     <div id="msgFac" class="msg"></div>
-    <div class="tabla-cont" style="margin-top:8px"><table id="tablaFacturas"></table></div>
+    <div class="tabla-cont" style="margin-top:8px"><table id="tablaFacturas" class="tablaFil"></table></div>
   </div>
 </div>
   <div class="panel ancla subfac oculto" id="bloqueAdelanto">
